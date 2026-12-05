@@ -19,6 +19,49 @@ python linear_models.py      # the numbers quoted in decks 01, 02 and 04
 python -m unittest           # 15 checks, under a second
 ```
 
+## Worked gradient check: check the loss you actually wrote
+
+Run from this directory with NumPy installed. For this lab,
+`mse = mean((X @ w - y)**2)`, so its gradient is `(2/n) * X.T @ (X @ w - y)`.
+The factor of two belongs to this definition; a loss with an extra factor of one half
+has a different gradient. Keep the scalar objective and analytic gradient consistent.
+
+```python
+import numpy as np
+from linear_models import mse, mse_grad, numerical_grad, relative_error
+
+X = np.array([[1., 2.], [3., 4.]], dtype=np.float64)
+y = np.array([1., -1.], dtype=np.float64)
+w = np.array([0.2, -0.3], dtype=np.float64)
+analytic = mse_grad(X, y, w)
+print("loss:", mse(X, y, w))               # 1.06
+print("analytic:", analytic)              # [-0.2 -1.2]
+for eps in (1e-4, 1e-5, 1e-6):
+    numeric = numerical_grad(lambda v: mse(X, y, v), w.copy(), eps=eps)
+    print(eps, relative_error(analytic, numeric))
+    np.testing.assert_allclose(analytic, numeric, rtol=1e-6, atol=1e-8)
+
+# Deliberate wrong answer: omit the factor of two.
+wrong = analytic / 2
+print("wrong-gradient error:", relative_error(wrong, numeric))  # about 1/3
+assert relative_error(wrong, numeric) > 0.3
+```
+
+The residual is `[-1.4, 0.4]`; multiplying it by `X.T` gives `[-0.2, -1.2]`
+because `2/n = 1` here. Submit those intermediate values, your epsilon/error table,
+and an explanation of why the deliberately wrong answer fails. A decreasing training
+loss alone cannot catch this error: halving a gradient can look like halving the learning rate.
+
+Keep data and parameters fixed during the check, use floating-point arrays, and test away
+from an optimum where the true gradient is almost zero. Central differences subtract
+nearby loss values; making epsilon arbitrarily tiny can amplify rounding error. When
+both derivatives are near zero, inspect absolute error as well as this lab's relative
+error. Agreement on this small smooth fixture is a debugging check, not a proof for all inputs.
+
+Reading: Goodfellow, Bengio and Courville, [Deep Learning, Chapter 4](https://www.deeplearningbook.org/contents/numerical.html),
+§§4.1 and 4.3 (rounding and gradients), checked 2026-12-05. The fixture and deliberate
+factor-of-two error above are original course exercises; see the [bibliography](../../references/bibliography.md).
+
 ## Tasks
 
 1. Derive `mse_grad` and `softmax_cross_entropy_grad` on paper, then confirm them with `numerical_grad`.

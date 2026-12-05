@@ -113,6 +113,11 @@ ml101-neural-networks-course/
 │   │   └── test_seq2seq.py
 │   └── README.md                    # Lab index
 ├── references/
+│   ├── reviews/                     # Dated before/after teaching reviews
+│   │   └── 2026-12-05-gradient-check/
+│   │       ├── README.md
+│   │       ├── before.png
+│   │       └── after.png
 │   ├── research_audit_2026_11.md
 │   ├── decoder_bridge_worksheet_2026_11.md
 │   ├── heldout_optimizer_study_2026_11.md
