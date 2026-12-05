@@ -160,3 +160,12 @@ The [measured pilot and retained failures](context_model_pilot_2026_11.md) use t
 ## ARC-4 execution handoff — 2026-11-15 UTC
 
 [The dated map/source record](attention_execution_links_2026_11.md) links the existing FlashAttention v1 mathematics to pinned author FA4 interface/README and vLLM NIXL facade/compatibility files. Compute12 owns kernel dependency/target questions and compute35 the engine/source route; neither is a new runtime qualification. Architecture14’s EN/ZH original diagram preserves historical model/hardware results and mathematical questions. One existing NumPy equivalence fixture passed; no GPU, engine or model-quality claim is added.
+
+## L0 memory-accounting clarification — checked 2026-12-05
+
+The [worked config lab](../labs/L0_config_math/) rechecks the existing Ainslie GQA entry
+([v3 §2.2](https://arxiv.org/html/2305.13245v3#S2.SS2), K/V sharing) and Kaplan scaling-law entry
+([v1 §2.1](https://arxiv.org/html/2001.08361v1#S2.SS1), non-embedding compute approximation).
+The byte totals are original arithmetic on the bundled Llama configs and existing helper,
+not measured serving memory or speed. The CLI's total-parameter 6ND convention is explicitly
+identified; runtime placement and deferred qualification boundaries are unchanged.
