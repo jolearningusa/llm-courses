@@ -92,6 +92,11 @@ ai-accelerator-software-course/
 │   ├── qualification_matrix.py
 │   └── virtual_accelerator.py
 ├── references/
+│   ├── reviews/
+│   │   └── 2026-12-06-timeout-trace/
+│   │       ├── README.md
+│   │       ├── before.png
+│   │       └── after.png
 │   ├── metal_lifetime_2026_11.md
 │   ├── bibliography_and_links.md
 │   ├── figure_sources.md
