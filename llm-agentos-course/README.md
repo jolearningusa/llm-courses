@@ -268,6 +268,11 @@ llm-agentos-course/
 │       ├── run_harness2_demo.sh               # Quickstart for google-research/harness2
 │       └── sample_lesson_entry.jsonl          # Course schema for an evidence-backed lesson record
 └── references/
+    ├── reviews/
+    │   └── 2026-12-07-judge-calibration/
+    │       ├── README.md
+    │       ├── before.png
+    │       └── after.png
     ├── openclaw_host_errors_2026_11.md
     ├── openclaw_host_errors_2026_11/       # Raw before/after/kit logs and validation identities
     │   ├── validation.json

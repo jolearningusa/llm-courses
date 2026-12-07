@@ -391,3 +391,12 @@ Official npm artifacts/metadata [2026.10.7](https://registry.npmjs.org/openclaw/
 ### Python compaction-error correction — 2026-11-14 UTC
 
 The [executed regression note](openclaw_host_errors_2026_11.md) aligns the teaching host’s first compact failure with the pinned npm registry guard above; old 2/3, fixed 3/3 controls, existing kit36/36. New-run fallback is not failed-task/history recovery. Context-manager slide14 has synchronized original EN/ZH diagrams; Gateway/abort/durability gates stay open.
+
+## Lab 13 calibration arithmetic — checked 2026-12-07
+
+The [worked confusion-matrix exercise](../labs/kit/handouts/lab13_observability_eval.md) uses
+original synthetic counts, not staff labels or model results. Primary reading:
+[scikit-learn 1.9.1 Cohen's kappa API definition](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html),
+observed/expected agreement and degenerate-label boundary. Standalone Fraction arithmetic
+ran on Python 3.9.6; no scikit-learn install, judge/model calls or broader memory benchmark
+was run. Student TODOs and the existing 30 calibration cases remain unchanged.
