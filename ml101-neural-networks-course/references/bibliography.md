@@ -130,3 +130,11 @@ Goodfellow, Bengio and Courville textbook entry above, [Chapter 4, §§4.1/4.3](
 (rounding and gradients), checked 2026-12-05. Its two-row matrix, exact derivatives and
 wrong-gradient control are original course arithmetic verified against `linear_models.py`,
 not a result quoted from the book. No runtime qualification or historical result changes.
+
+## L3 batch-normalization mode check — checked 2026-12-08
+
+The [worked mode exercise](../labs/L3_regularization_bn/) revisits the existing Ioffe/Szegedy
+entry ([v3 §3.1](https://arxiv.org/html/1502.03167v3#S3.SS1), fixed inference statistics).
+The one-feature fixture is original course arithmetic executed against the existing layer;
+it uses the lab's running variance rather than claiming the paper's unbiased estimator,
+framework equivalence or new classifier results. Existing experiment tables remain historical.
