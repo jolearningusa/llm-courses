@@ -171,6 +171,11 @@ llm-transformer-architecture-course/
 │   │   └── test_rvq.py
 │   └── README.md                    # Lab index
 ├── references/
+│   ├── reviews/                     # Dated before/after teaching reviews
+│   │   └── 2026-12-05-kv-budget/
+│   │       ├── README.md
+│   │       ├── before.png
+│   │       └── after.png
 │   ├── research_audit_2026_11.md
 │   ├── byte_chunk_accounting_2026_11.md
 │   ├── attention_execution_links_2026_11.md
