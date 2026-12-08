@@ -84,6 +84,67 @@ The offline judge passes an answer when the reference appears in it. It agrees w
 as the judge, with 1 and 3 samples. Then change the rubric, or use a model from another family, and report what
 moved kappa. Label 10 more cases of your own from Part B's runs, and check the judge on them too.
 
+### Worked calibration check: 90% agreement can miss every bad answer
+
+Before using an aggregate agreement number, draw a confusion matrix. In this lab,
+**positive means the human label is pass**. A false positive is a human-failed answer
+that the judge passes; a false negative is a human-passed answer the judge fails.
+
+Consider an original **synthetic** set of 20 answers: 18 human passes and two human
+fails. An always-pass judge produces this table:
+
+| Human label | Judge pass | Judge fail |
+| --- | --- | --- |
+| pass | TP = 18 | FN = 0 |
+| fail | FP = 2 | TN = 0 |
+
+Its accuracy is 18/20 = 90%, but its true-negative rate is 0/2 = 0%: it catches
+neither bad answer. Its true-positive rate is 18/18 = 100%. The pass/fail base rates
+matter when interpreting the accuracy.
+
+For Cohen's kappa, observed agreement `p_o = 0.9`; expected agreement from the two
+annotators' marginal label frequencies is `p_e = (18/20)*1 + (2/20)*0 = 0.9`.
+Thus `(p_o - p_e)/(1 - p_e) = 0`. This is a calculation for the toy labels, not
+an evaluation of an LLM. Run the exact arithmetic with the standard library:
+
+```python
+from fractions import Fraction as F
+
+n = 20
+for label, tp, fp, tn, fn in [
+    ("always-pass", 18, 2, 0, 0),
+    ("one failure caught", 18, 1, 1, 0),
+]:
+    assert tp + fp + tn + fn == n
+    observed = F(tp + tn, n)
+    expected = F(tp + fn, n) * F(tp + fp, n) + F(tn + fp, n) * F(tn + fn, n)
+    kappa = (observed - expected) / (1 - expected)
+    tpr, tnr = F(tp, tp + fn), F(tn, tn + fp)
+    print(label, "accuracy", observed, "kappa", kappa, "TPR", tpr, "TNR", tnr)
+    if label == "always-pass":
+        assert (observed, kappa, tpr, tnr) == (F(9, 10), 0, 1, 0)
+    else:
+        assert (observed, kappa, tpr, tnr) == (F(19, 20), F(9, 14), 1, F(1, 2))
+```
+
+**Submit:** explain why catching one of the two bad answers gives TNR = 1/2, even
+though accuracy rises by only five percentage points. Report TP/FP/TN/FN and class
+counts alongside accuracy, kappa and each conditional rate. A calibration set with
+no human fails cannot establish that the judge rejects bad answers. Inspect individual
+disagreements and keep calibration examples separate from any later evaluation used
+to assess a rubric you tuned on them.
+
+This standalone arithmetic does not call the scaffold's `graders.agreement` TODO or
+replace the 30 staff-labeled cases. Implement the requested TODOs before expecting
+`make grade LAB=13` and `obs_eval.py --calibrate` to work. The lab docstring defines
+its own `p_e == 1` fallback; that degenerate single-class case is not evidence of a
+useful calibrated judge. No model calls or memory-quality benchmark are needed here.
+
+Primary reading: [scikit-learn 1.9.1, Cohen's kappa definition](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html)
+(checked 2026-12-07), for the marginal-frequency formula and undefined-score boundary.
+The fixture uses exact fractions, not scikit-learn; reading that version does not install
+or qualify a dependency.
+
 **Compare two configurations.** [`obs_eval.py`](../obs_eval.py) runs each configuration on a tier, traces every
 run, grades it four ways (outcome, exact match and trajectory against the task's scripted solution, and the judge)
 and writes `dashboard.html`:
