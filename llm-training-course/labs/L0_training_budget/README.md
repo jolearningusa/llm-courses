@@ -56,6 +56,59 @@ value for a current data-center GPU in BF16 without sparsity.
 - Activation memory follows equations 1, 2 and 4 and Table 2 of
   [arXiv:2205.05198](https://arxiv.org/abs/2205.05198).
 
+## Worked budget: persistent state is not peak memory
+
+For task 3, assume **70 billion parameters, data-parallel degree 512, an 80 GB
+per-device capacity and a 30 GB activation reservation**. Here GB means `10**9` bytes;
+convert all inputs to the same unit before comparing. This is a hypothetical budget,
+not a tested device configuration.
+
+The existing helper assumes two bytes each for parameters and gradients, plus `k=12`
+bytes per parameter for FP32 master weights and Adam's two FP32 moment states.
+With `N` parameters and data-parallel degree `d`, its persistent-state estimates are:
+
+| Stage | What is partitioned across the DP group | Bytes per device | At N = 70B, d = 512 |
+| --- | --- | --- | --- |
+| 0 | Nothing | `16*N` | 1,120 GB |
+| 1 | Optimizer/master states | `4*N + 12*N/d` | 281.640625 GB |
+| 2 | Also gradients | `2*N + 14*N/d` | 141.9140625 GB |
+| 3 | Also parameters | `16*N/d` | 2.1875 GB |
+
+Run from this lab directory to reproduce the table and its conditional answer:
+
+```python
+from budget import model_state_bytes
+
+capacity, activations = 80e9, 30e9
+allowance = capacity - activations
+eligible = []
+for stage in range(4):
+    state = model_state_bytes(70e9, stage=stage, dp=512)
+    print(stage, state / 1e9, state <= allowance)
+    if state <= allowance:
+        eligible.append(stage)
+assert eligible == [3]
+```
+
+Only stage 3 passes this **persistent-state-only** 50 GB allowance. It does not prove
+that the training job fits: temporary parameter gathers, communication buffers, allocator
+fragmentation, runtime workspaces and activation peaks can add memory. The 30 GB reservation
+is an input assumption, not an activation measurement. Actual dtype/optimizer choices can
+also change the byte multipliers. The helper's evenly divided floats do not model allocation
+or partition rounding. `dp` is the data-parallel group size, not automatically every GPU in
+a job that also uses tensor or pipeline parallelism.
+
+**Submit:** derive the stage-1 and stage-2 rows by separating replicated from partitioned
+state. Then change only `dp` to 8: all four stages exceed the same 50 GB allowance
+(stage 3 alone is 140 GB). Explain why dividing all state by GPU count at every ZeRO stage
+would give a wrong answer. Finally list the additional evidence needed before claiming a
+real run fits, including actual group layout, optimizer/dtypes and measured peak allocations.
+
+Reading: Rajbhandari et al., [ZeRO v3, Figure 1 and §§3.1–3.2](https://arxiv.org/html/1910.02054v3)
+(checked 2026-12-07). The 70B/512 table is original arithmetic using this lab's helper,
+not the paper's 7.5B/64 example or a reproduced training run. Historical results and
+qualification boundaries are unchanged.
+
 ## Tasks
 
 1. Llama 3 405B trained on 15.6T tokens. How many tokens per parameter is that, and how many times the

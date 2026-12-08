@@ -204,3 +204,11 @@ Zeng et al., [Exploration via Activation-Space Steering for Reinforcement Learni
 ## Remaining L1 reference-grid replay — 2026-11-15 UTC
 
 [Wortsman et al. v1 §§2.2/3.1](https://arxiv.org/html/2309.14322v1) separates LR-range sensitivity and logit diagnostics from a one-rate intervention; [PyTorch2.15 reproducibility](https://docs.pytorch.org/docs/2.15/notes/randomness.html) bounds cross-release replay. The [dated course supplement](l1_remaining_tables_2026_11.md) records36 unchanged-source fits, the six remaining historical cells and complete discrepancies. Its high-rate pair combines RMS QK normalization and z-loss rather than isolating them or reproducing the author's model/data. Deck03 slide10 has an original result table; historical values remain intact.
+
+## L0 persistent-state budget — checked 2026-12-07
+
+The [worked training budget](../labs/L0_training_budget/) rechecks the existing ZeRO entry
+([v3 Figure 1, §§3.1–3.2](https://arxiv.org/html/1910.02054v3)) for mixed-precision Adam state
+and residual memory. The 70B/512-DP worksheet is original arithmetic on `model_state_bytes`,
+not the paper's 7.5B/64 example or a measured capacity claim. Actual peak memory and deferred
+runtime qualification are outside the fixture's evidence scope.

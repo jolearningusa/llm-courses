@@ -356,6 +356,11 @@ llm-training-course/
 │   ├── requirements-cpu-macos-arm64-py312.lock
 │   └── README.md                    # Lab index
 ├── references/
+│   ├── reviews/
+│   │   └── 2026-12-07-state-budget/
+│   │       ├── README.md
+│   │       ├── before.png
+│   │       └── after.png
 │   ├── steering_ablation_2026_11.md
 │   ├── steering_ablation_summary_2026_11.json
 │   ├── steering_checkpoint_manifest_2026_11.json
