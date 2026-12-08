@@ -122,3 +122,11 @@ Deck 20 and the [shared worksheet](decoder_bridge_worksheet_2026_11.md) recheck 
 ## Held-out optimizer reference study — 2026-11-12 UTC
 
 [Executed study and limits](heldout_optimizer_study_2026_11.md) uses the [pinned Tuning Playbook experimental-design reading](https://github.com/google-research/tuning_playbook/blob/7554a51f5d3002ba90308d39701b586f5a9b962e/README.md#designing-the-next-round-of-experiments). Course-owned synthetic protocol, not paper benchmark reproduction.
+
+## L0 gradient-check reading — 2026-12-05
+
+The [worked lab exercise](../labs/L0_linear_logistic/) uses the existing
+Goodfellow, Bengio and Courville textbook entry above, [Chapter 4, §§4.1/4.3](https://www.deeplearningbook.org/contents/numerical.html)
+(rounding and gradients), checked 2026-12-05. Its two-row matrix, exact derivatives and
+wrong-gradient control are original course arithmetic verified against `linear_models.py`,
+not a result quoted from the book. No runtime qualification or historical result changes.
