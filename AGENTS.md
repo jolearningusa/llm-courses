@@ -51,6 +51,13 @@ push, finishes later and overwrites the site with a plain rendering of the READM
 
 **Critical rules:**
 
+- **Daily course improvement exception (user instruction, 2026-12-04):** the daily job may
+  prepare multiple independent PRs per run, each improving exactly one course. Follow
+  [docs/daily-course-improvement.md](docs/daily-course-improvement.md). Each branch starts
+  from latest `origin/main`; no stacking or overlapping open-PR files. This exception overrides
+  step 8 and the serial-only rule below for this job. Every PR still requires explicit user
+  approval before merge; never enable auto-merge.
+
 - Never push directly to `main`, never force-push `main`, never fix things on `main`.
 - Do not create a branch or PR for the next task until the current PR is merged. Do not stack
   PRs on top of each other's unmerged branches.
