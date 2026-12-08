@@ -269,3 +269,12 @@ Deck 24 / L15 selected rows: [NVL72 product table](https://www.nvidia.com/en-us/
 ## Distributed restart supplement — verified 2026-11-14 UTC
 
 [TorchTitan pinned631d544](https://github.com/pytorch/torchtitan/tree/631d544b1f6794ecfeca734a7bba861e03ddd5e3), selected Llama3 recipe/FSDP2/checkpointer/Grain sources; [PyTorch2.9 DCP API](https://docs.pytorch.org/docs/2.9/distributed.checkpoint.html); [FSDP2 tutorial](https://docs.pytorch.org/tutorials/intermediate/FSDP_tutorial.html), rendered2.15. [Dated source and execution note](distributed_resume_2026_11.md) separates source reading from actual Torch2.9.1 CPU DDP/Gloo/DCP restart and unqualified author/GPU/FSDP2 recovery. Deck29 slide17 uses original course diagrams in both languages, outside the unchanged164 managed mechanism assets.
+
+## L1 percentile worksheet — checked 2026-12-06
+
+The [measurement handout](../labs/kit/handouts/lab01_measurement.md) adds original synthetic
+sample sets, executed against the existing nearest-rank `measurement.summarize` helper.
+Primary API readings: Python 3.14 [statistics.quantiles](https://docs.python.org/3.14/library/statistics.html#statistics.quantiles)
+(method conventions differ from this kit) and [time.perf_counter](https://docs.python.org/3.14/library/time.html#time.perf_counter)
+(elapsed-time semantics). Local fixture execution used Python 3.9.6; reading the 3.14 docs
+does not upgrade or qualify the runtime. No constructed duration is a collected benchmark.
