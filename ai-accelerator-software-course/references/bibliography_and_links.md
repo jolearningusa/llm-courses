@@ -41,3 +41,11 @@ See the [figure-source inventory](figure_sources.md) for direct links to the ins
 ## Metal runtime pilot — verified 2026-11-14 UTC
 
 Apple Metal: [shared storage](https://developer.apple.com/documentation/metal/mtlstoragemode/shared.md), [buffer contents](https://developer.apple.com/documentation/metal/mtlbuffer/contents().md), [resource retention](https://developer.apple.com/documentation/metal/mtlcommandbuffer/retainedreferences.md), [completion wait](https://developer.apple.com/documentation/metal/mtlcommandbuffer/waituntilcompleted().md), [event gate](https://developer.apple.com/documentation/metal/mtlcommandbuffer/encodewaitforevent(_:value:).md), [host event signal](https://developer.apple.com/documentation/metal/mtlsharedevent/signaledvalue.md), [command-buffer interface](https://developer.apple.com/documentation/metal/mtlcommandbuffer.md), [CPU/GPU synchronization sample](https://developer.apple.com/documentation/metal/synchronizing-cpu-and-gpu-work.md). [Dated source/execution note](metal_lifetime_2026_11.md) distinguishes the actual local device fixture from DMA/driver/firmware/physical qualification. Deck04 slide10 uses original inline bilingual diagrams; existing managed illustrations are unchanged.
+
+## L3 ownership walkthrough — checked 2026-12-06
+
+The [worked timeout trace](../labs/handouts/lab03_runtime.md) uses the existing virtual model's
+`wait`, `cancel`, `reap` and buffer guards. Its original fixture was executed with assertions
+and rejected early-access controls. The [Linux DMA mapping guide's streaming mapping section](https://docs.kernel.org/core-api/dma-api-howto.html#using-streaming-dma-mappings)
+was re-read for finished-activity-before-unmap scope. Moving documentation is not a pinned
+target adapter; Python pins and reap do not establish Linux DMA or hardware qualification.

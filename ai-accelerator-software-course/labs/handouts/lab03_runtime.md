@@ -8,6 +8,84 @@ Companion to [the topic deck](../../slides/04_runtime_lifetimes.html). Run from 
 python3 -m unittest discover -s tests -p test_virtual_accelerator.py -v
 ```
 
+## Worked trace: a timeout does not release a buffer
+
+Run this from the labs directory before changing cleanup code. `timeout=1` advances one
+**model tick**, not one second. The default worker starts before that wait expires.
+
+```python
+from virtual_accelerator import ABI, ContractError, Descriptor, Device
+
+def submitted():
+    d = Device()
+    d.boot()
+    src, dst = d.alloc(4), d.alloc(4)
+    d.write(src, b"abcd")
+    key = d.submit(Descriptor(ABI, 1, 0, d.generation, src, dst, 4, 1).encode())
+    return d, src, dst, key
+
+def snapshot(label, d, src, dst, key):
+    print(label, d.command(key).state, d.buffer(src).pins, d.buffer(dst).pins)
+
+def rejected(action):
+    try:
+        action()
+    except ContractError:
+        return
+    raise AssertionError("unsafe action was accepted")
+
+d, src, dst, key = submitted()
+snapshot("submitted", d, src, dst, key)
+rejected(lambda: d.wait(key, timeout=1))
+snapshot("timed-out", d, src, dst, key)
+rejected(lambda: d.cancel(key))  # already in flight
+rejected(lambda: d.free(src))
+assert d.wait(key, timeout=5) == "done"
+snapshot("completed", d, src, dst, key)
+rejected(lambda: d.read(dst))  # negative control: omit reap
+assert d.reap(key) == "done"
+snapshot("reaped", d, src, dst, key)
+assert d.read(dst) == b"abcd"
+d.free(src)
+d.free(dst)
+d.assert_invariants()
+
+# Separate device: cancel before the worker starts.
+d, src, dst, key = submitted()
+d.cancel(key)
+snapshot("cancelled-queued", d, src, dst, key)
+rejected(lambda: d.free(src))
+assert d.reap(key) == "cancelled"
+snapshot("cancelled-reaped", d, src, dst, key)
+d.free(src)
+d.free(dst)
+d.assert_invariants()
+```
+
+Expected state and source/destination pin counts:
+
+| Label | Command state | Source pins | Destination pins |
+| --- | --- | --- | --- |
+| submitted | queued | 1 | 1 |
+| timed-out | inflight | 1 | 1 |
+| completed | done | 1 | 1 |
+| reaped | reaped | 0 | 0 |
+| cancelled-queued | cancelled | 1 | 1 |
+| cancelled-reaped | reaped | 0 | 0 |
+
+Explain why a generic `finally: free(...)` is unsafe. A timeout changes the caller's wait
+outcome, not ownership. Queued cancellation prevents modeled execution but still requires
+reap to release pins. This model rejects in-flight cancellation; the successful path above
+waits for completion and reaps before freeing. It does not handle every fault or prove a
+real device has stopped.
+
+Submit the table, rejection checks and copied output. The no-reap read is a deliberately
+rejected operation; removing guards to accept early access invalidates the exercise.
+These are course-owned model rules, not Linux DMA API calls or kernel synchronization.
+Separate primary reading: [Linux DMA mapping guide, streaming mappings](https://docs.kernel.org/core-api/dma-api-howto.html#using-streaming-dma-mappings)
+(checked 2026-12-06), whose unmap discussion requires finished DMA activity. The Python
+trace does not qualify that real-device boundary.
+
 ## Tasks
 
 1. Trace host write → submit/pin → complete/observe → reap → read/free. Check pins after every transition.
