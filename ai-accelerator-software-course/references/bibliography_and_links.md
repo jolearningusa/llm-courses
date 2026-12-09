@@ -49,3 +49,11 @@ The [worked timeout trace](../labs/handouts/lab03_runtime.md) uses the existing 
 and rejected early-access controls. The [Linux DMA mapping guide's streaming mapping section](https://docs.kernel.org/core-api/dma-api-howto.html#using-streaming-dma-mappings)
 was re-read for finished-activity-before-unmap scope. Moving documentation is not a pinned
 target adapter; Python pins and reap do not establish Linux DMA or hardware qualification.
+
+## L1 lost-interrupt walkthrough — checked 2026-12-09
+
+The [worked completion/observation trace](../labs/handouts/lab01_queue_dma.md) executes the
+existing `drop_irq` model path with one completion, zero-tick polling and safe reap. The
+[Linux DMA mapping guide's streaming-mapping section](https://docs.kernel.org/core-api/dma-api-howto.html#using-streaming-dma-mappings)
+was re-read for completed-activity/synchronization scope. Python observation and pin rules
+are original model contracts, not real-driver validation or a general timeout recovery policy.
