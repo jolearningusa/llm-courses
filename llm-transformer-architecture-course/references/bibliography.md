@@ -169,3 +169,11 @@ The [worked config lab](../labs/L0_config_math/) rechecks the existing Ainslie G
 The byte totals are original arithmetic on the bundled Llama configs and existing helper,
 not measured serving memory or speed. The CLI's total-parameter 6ND convention is explicitly
 identified; runtime placement and deferred qualification boundaries are unchanged.
+
+## L4 document-isolation exercise — checked 2026-12-08
+
+The [worked packing check](../labs/L4_chat_templates/) rechecks the existing Llama 3 entry
+([v3 §3.2](https://arxiv.org/html/2407.21783v3#S3.SS2), cross-document attention masking).
+The 5/3/8 pair counts, position-reset comparison and uniform scalar attention values are
+original arithmetic executed against existing helpers. They do not reproduce model outputs,
+tokenizer IDs, paper benchmarks or a compiled packed-attention implementation.
