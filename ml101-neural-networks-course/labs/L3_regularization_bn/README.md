@@ -17,6 +17,61 @@ python regularization.py     # the numbers quoted in decks 10 and 11 (about 20 s
 python -m unittest           # 11 checks, about 15 s
 ```
 
+## Worked mode check: the same example with different neighbors
+
+Task 5 concerns evaluation behavior, not another training sweep. Use this tiny one-feature
+fixture before comparing accuracy. `gamma=1` and `beta=0` stay at their initial values;
+`momentum=1` deliberately makes one reference batch set the lab's running statistics.
+This is a layer demonstration, not a fitted classifier.
+
+```python
+import numpy as np
+from regularization import BatchNorm
+
+def reference_layer():
+    bn = BatchNorm(1, momentum=1.0)
+    bn.forward(np.array([[0.], [2.]]), train=True)  # running mean 1, variance 1
+    return bn
+
+bn = reference_layer()
+mean_before, var_before = bn.run_mean.copy(), bn.run_var.copy()
+alone = bn.forward(np.array([[2.]]), train=False)[0, 0]
+with_neighbor = bn.forward(np.array([[2.], [100.]]), train=False)[0, 0]
+np.testing.assert_allclose(alone, with_neighbor)
+np.testing.assert_array_equal(bn.run_mean, mean_before)
+np.testing.assert_array_equal(bn.run_var, var_before)
+
+# Independent layers avoid contaminating one comparison with another's updates.
+wrong_large = reference_layer().forward(np.array([[2.], [100.]]), train=True)[0, 0]
+wrong_small = reference_layer().forward(np.array([[2.], [0.]]), train=True)[0, 0]
+wrong_single = reference_layer().forward(np.array([[2.]]), train=True)[0, 0]
+print("eval alone / with neighbor:", round(alone, 6), round(with_neighbor, 6))
+print("train with 100 / with 0 / alone:",
+      round(wrong_large, 6), round(wrong_small, 6), round(wrong_single, 6))
+assert wrong_large < -0.99 and wrong_small > 0.99 and wrong_single == 0
+```
+
+Expected values for the first row (`x=2`):
+
+| Call | Statistics used | Output, rounded to six decimals |
+| --- | --- | --- |
+| evaluation, alone | frozen mean 1, variance 1 | 0.999995 |
+| evaluation, next to 100 | same frozen statistics | 0.999995 |
+| training, next to 100 | batch mean 51, variance 2,401 | -1.000000 |
+| training, next to 0 | batch mean 1, variance 1 | 0.999995 |
+| training, alone | batch mean 2, variance 0 | 0.000000 |
+
+**Submit:** derive each value using `(x - mean) / sqrt(variance + 1e-5)`.
+Explain both errors from accidentally using training mode: dependence on neighboring
+examples and mutation of running statistics. Evaluation mode avoids those batch updates;
+it does not repair statistics that were already contaminated. For task 5's classifier,
+keep the checkpoint and input example fixed and vary only batch companions and mode.
+
+Reading: Ioffe and Szegedy, [Batch Normalization v3, §3.1](https://arxiv.org/html/1502.03167v3#S3.SS1)
+(checked 2026-12-08), for fixed statistics at inference. The example uses this lab's
+running-variance convention, not the paper's unbiased population-variance estimator or a
+framework compatibility check. No historical accuracy or learning-rate result is changed.
+
 ## Tasks
 
 1. Derive the backward pass of `BatchNorm` (the two correction terms) on paper and compare it with the code.

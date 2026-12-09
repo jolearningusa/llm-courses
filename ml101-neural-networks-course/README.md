@@ -114,6 +114,10 @@ ml101-neural-networks-course/
 │   └── README.md                    # Lab index
 ├── references/
 │   ├── reviews/                     # Dated before/after teaching reviews
+│   │   ├── 2026-12-08-batchnorm-modes/
+│   │   │   ├── README.md
+│   │   │   ├── before.png
+│   │   │   └── after.png
 │   │   └── 2026-12-05-gradient-check/
 │   │       ├── README.md
 │   │       ├── before.png
