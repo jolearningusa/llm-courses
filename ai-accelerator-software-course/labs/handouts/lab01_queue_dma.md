@@ -8,6 +8,71 @@ Companion to [the topic deck](../../slides/02_queues_dma.html). Run from `ai-acc
 python3 experiments.py scenarios
 ```
 
+## Worked lost-interrupt trace: completion and observation differ
+
+Task 3 uses the model's `drop_irq` fault. It suppresses the host notification, not
+the copy itself. Run from the labs directory with assertions enabled:
+
+```python
+from experiments import setup
+from virtual_accelerator import ContractError
+
+d, src, dst, key = setup(fault="drop_irq")
+try:
+    d.wait(key, timeout=4)
+except ContractError as error:
+    assert str(error).startswith("timeout")
+else:
+    raise AssertionError("notification-based wait unexpectedly succeeded")
+
+def snapshot(label):
+    c = d.command(key)
+    row = (c.state, c.observed, d.buffer(src).pins, d.buffer(dst).pins)
+    print(label, *row)
+    return row
+
+assert snapshot("timed-out") == ("done", False, 1, 1)
+completions = lambda: sum(e["event"] == "completion" for e in d.trace)
+assert completions() == 1
+try:
+    d.read(dst)
+except ContractError:
+    pass  # completed output still requires host reap before access
+else:
+    raise AssertionError("early read unexpectedly succeeded")
+
+before_poll = d.clock
+assert d.poll(key) == "done"
+assert d.clock == before_poll and completions() == 1
+assert snapshot("polled") == ("done", True, 1, 1)
+assert d.wait(key, timeout=0) == "done"
+assert d.reap(key) == "done"
+assert snapshot("reaped") == ("reaped", True, 0, 0)
+assert d.read(dst) == bytes([0, 1, 254, 255])
+print("output hex:", d.read(dst).hex())
+d.free(src)
+d.free(dst)
+d.assert_invariants()
+```
+
+Expected rows are `timed-out done False 1 1`, `polled done True 1 1` and
+`reaped reaped True 0 0`; output is `0001feff`. Polling observes the existing
+completion. It neither executes the copy again nor releases the pins. Reap is the
+separate ownership transition. The unchanged model clock and single completion
+check distinguish observation from retrying the device work.
+
+**Submit:** annotate `output_visible`, `completion` and `reap` in `d.trace`, and
+explain why the timeout alone cannot tell you whether the device finished. In this
+fault, the command is done but unobserved; a hung command needs different recovery.
+Do not infer that polling every timeout is sufficient, or resubmit a command simply
+because its notification was lost. These assertions establish this deterministic
+model path, not interrupt latency, real DMA visibility or a production recovery policy.
+
+Separate primary reading: [Linux DMA mapping guide, streaming mappings](https://docs.kernel.org/core-api/dma-api-howto.html#using-streaming-dma-mappings)
+(checked 2026-12-09), completed-activity and synchronization responsibilities. This
+exercise uses the course's coherent Python byte buffers and `poll`/`reap` contract;
+it does not implement or validate Linux DMA calls or change the existing Metal pilot.
+
 ## Tasks
 
 1. Run copy and add-one scenarios. Check exact bytes, including modulo-256 wraparound and a partial-copy tail preserved by the unit test.

@@ -93,6 +93,10 @@ ai-accelerator-software-course/
 │   └── virtual_accelerator.py
 ├── references/
 │   ├── reviews/
+│   │   ├── 2026-12-09-lost-irq/
+│   │   │   ├── README.md
+│   │   │   ├── before.png
+│   │   │   └── after.png
 │   │   └── 2026-12-06-timeout-trace/
 │   │       ├── README.md
 │   │       ├── before.png
