@@ -278,3 +278,11 @@ Primary API readings: Python 3.14 [statistics.quantiles](https://docs.python.org
 (method conventions differ from this kit) and [time.perf_counter](https://docs.python.org/3.14/library/time.html#time.perf_counter)
 (elapsed-time semantics). Local fixture execution used Python 3.9.6; reading the 3.14 docs
 does not upgrade or qualify the runtime. No constructed duration is a collected benchmark.
+
+## L0 crossover worksheet — checked 2026-12-09
+
+The [worked roofline exercise](../labs/kit/handouts/lab00_budgets.md) revisits the existing
+[How To Scale Your Model roofline chapter](https://jax-ml.github.io/scaling-book/roofline/),
+compute/bandwidth bound definitions. Original shape/rate arithmetic is checked against
+`budgets.gemm`; supplied rates are classroom assumptions, not measured device capability.
+The exact integer crossover and a sparse sweep's first matching entry are distinguished.

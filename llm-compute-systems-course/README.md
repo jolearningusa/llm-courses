@@ -353,6 +353,10 @@ llm-compute-systems-course/
 │   └── optimization-engine.svg
 ├── references/
 │   ├── reviews/
+│   │   ├── 2026-12-09-roofline/
+│   │   │   ├── README.md
+│   │   │   ├── before.png
+│   │   │   └── after.png
 │   │   └── 2026-12-06-percentiles/
 │   │       ├── README.md
 │   │       ├── before.png
