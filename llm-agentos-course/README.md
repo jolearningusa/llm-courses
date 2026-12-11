@@ -269,6 +269,10 @@ llm-agentos-course/
 │       └── sample_lesson_entry.jsonl          # Course schema for an evidence-backed lesson record
 └── references/
     ├── reviews/
+    │   ├── 2026-12-11-program-timing/
+    │   │   ├── README.md
+    │   │   ├── before.png
+    │   │   └── after.png
     │   └── 2026-12-07-judge-calibration/
     │       ├── README.md
     │       ├── before.png
