@@ -400,3 +400,12 @@ original synthetic counts, not staff labels or model results. Primary reading:
 observed/expected agreement and degenerate-label boundary. Standalone Fraction arithmetic
 ran on Python 3.9.6; no scikit-learn install, judge/model calls or broader memory benchmark
 was run. Student TODOs and the existing 30 calibration cases remain unchanged.
+
+## Lab 2 program timing worksheet — checked 2026-12-11
+
+[Autellix v1, §3](https://arxiv.org/html/2502.13965v1#S3) separates program waiting,
+LLM execution and external interruptions. The [Lab 2 warm-up](../labs/kit/handouts/lab02_scheduler.md)
+uses original constructed intervals under the provided `nanoos/sched_sim.py` model.
+Its exact-arithmetic worksheet imports the real `Program` data class and runs independently
+of the student simulator TODOs. No paper performance result, vLLM replay, policy comparison
+or GPU measurement is reproduced or claimed.
