@@ -286,3 +286,12 @@ The [worked roofline exercise](../labs/kit/handouts/lab00_budgets.md) revisits t
 compute/bandwidth bound definitions. Original shape/rate arithmetic is checked against
 `budgets.gemm`; supplied rates are classroom assumptions, not measured device capability.
 The exact integer crossover and a sparse sweep's first matching entry are distinguished.
+
+## L7 failed-admission ownership worksheet — checked 2026-12-13
+
+[vLLM V1 prefix-cache design, Block Allocation](https://docs.vllm.ai/en/latest/design/prefix_caching/#block-allocation),
+rolling documentation: capacity checking precedes touching computed blocks. The
+[L7 worksheet](../labs/kit/handouts/lab07_cache.md) contrasts this with the original
+course model's incremental reference rollback, which can retain idle token keys.
+Executed logical state transitions do not establish computed KV, actual vLLM behavior
+or serving latency. No tracked runtime qualification is advanced.
