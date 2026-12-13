@@ -12,6 +12,66 @@ scaling and temperature (deck 10).
 python -m unittest test_positions.py
 ```
 
+## Worked RoPE check: shift both positions together
+
+Task 1 holds query/key content fixed and varies only their positions. Let `R(t)` be
+the lab's 2D rotation by t radians. Then
+`(R(m)q)ᵀ(R(n)k) = qᵀ R(n-m)k`, since `R(m)ᵀ R(n) = R(n-m)`.
+The dot product is unchanged when **both** positions receive the same offset.
+Rotated vectors themselves generally change; their dot product is the invariant.
+
+Use `q=(1,2)`, `k=(3,4)`, query position m=5 and key position n=2. With d=2 the
+lab's only frequency is 1. Expanding the unscaled dot product gives
+`11 cos(n-m) + 2 sin(n-m)`, so the result is approximately **−11.172157**.
+This is before attention's `1/sqrt(d)` scaling or softmax.
+
+| Query position | Key position | n−m | Should the score equal the original? |
+| --- | --- | --- | --- |
+| 5 | 2 | −3 | Baseline |
+| 105 | 102 | −3 | Yes, common shift |
+| 105 | 2 | −103 | No guarantee; unequal shift |
+
+Run from the lab directory; this calls the existing `positions.rope` implementation:
+
+```python
+import numpy as np
+from positions import rope
+
+q, k = np.array([[1., 2.]]), np.array([[3., 4.]])
+def rotate(x, position):
+    return rope(x, np.array([position], dtype=float))
+def score(m, n):
+    return float(np.sum(rotate(q, m) * rotate(k, n)))
+
+original = score(5, 2)
+shifted = score(105, 102)
+wrong_offset = score(105, 2)
+relative = float(np.sum(q * rotate(k, -3)))
+expanded = 11 * np.cos(-3) + 2 * np.sin(-3)
+np.testing.assert_allclose([original, shifted, relative], expanded, atol=1e-12, rtol=0)
+# A wrong position still preserves each vector's norm.
+np.testing.assert_allclose(np.linalg.norm(rotate(q, 105)), np.linalg.norm(q))
+assert not np.isclose(wrong_offset, original)
+print("original / common shift / unequal shift:",
+      *(round(s, 6) for s in (original, shifted, wrong_offset)))
+```
+
+**Submit:** derive the cosine/sine coefficients 11 and 2, then reverse the relative
+angle to `m-n`. Explain why that sign change fails for these vectors even though
+cosine is even. Repeat the common-shift check with four features and the lab's
+frequency vector; each pair must use the same frequency and position convention
+for query and key. Norm checks alone cannot detect a position-index bug.
+
+Keep the content vectors, base and scaling rule fixed for this identity. It does
+not license shifting only new queries while retaining keys rotated at old positions,
+or mixing different frequency/scaling configurations. A production cache requires
+its own consistent position bookkeeping and cache/recomputation oracle.
+
+Reading: [RoFormer v5, §3.2, Eqs. 13–16](https://arxiv.org/html/2104.09864v5#S3.SS2)
+(checked 2026-12-12), the rotation and relative-position identity. This is an original
+NumPy arithmetic diagnostic, not a learned long-context result or validation of a
+serving cache. The separate context-evaluation protocol below remains necessary.
+
 ## Tasks
 
 1. Prove on paper, then check with `rope()`, that the score between a query at m and a key at n depends only

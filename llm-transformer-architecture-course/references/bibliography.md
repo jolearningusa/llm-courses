@@ -177,3 +177,12 @@ The [worked packing check](../labs/L4_chat_templates/) rechecks the existing Lla
 The 5/3/8 pair counts, position-reset comparison and uniform scalar attention values are
 original arithmetic executed against existing helpers. They do not reproduce model outputs,
 tokenizer IDs, paper benchmarks or a compiled packed-attention implementation.
+
+## L3 RoPE position-offset diagnostic — checked 2026-12-12
+
+[RoFormer v5, §3.2, Eqs. 13–16](https://arxiv.org/html/2104.09864v5#S3.SS2),
+rotation matrices and the relative-position dot-product identity. The
+[worked L3 exercise](../labs/L3_positions/) uses fixed original content vectors and
+the existing NumPy `rope` function; a common shift preserves scores while an unequal
+shift can preserve norms and change scores. This is arithmetic execution evidence,
+not a learned context-quality result, cache implementation or serving qualification.
