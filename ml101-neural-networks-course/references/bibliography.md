@@ -138,3 +138,12 @@ entry ([v3 §3.1](https://arxiv.org/html/1502.03167v3#S3.SS1), fixed inference s
 The one-feature fixture is original course arithmetic executed against the existing layer;
 it uses the lab's running variance rather than claiming the paper's unbiased estimator,
 framework equivalence or new classifier results. Existing experiment tables remain historical.
+
+## L3 dropout mask exercise — checked 2026-12-12
+
+[PyTorch 2.15 Dropout API](https://docs.pytorch.org/docs/2.15/generated/torch.nn.Dropout.html),
+training-time inverse-keep scaling and evaluation identity;
+[Srivastava et al., JMLR 2014](https://www.jmlr.org/papers/v15/srivastava14a.html), dropout motivation.
+The [worked lab exercise](../labs/L3_regularization_bn/) uses the existing NumPy manual
+layer, its saved forward mask and original scalar moments. Drop probability p is distinguished
+from retention probability. No framework execution or new classifier result is claimed.
