@@ -57,3 +57,12 @@ existing `drop_irq` model path with one completion, zero-tick polling and safe r
 [Linux DMA mapping guide's streaming-mapping section](https://docs.kernel.org/core-api/dma-api-howto.html#using-streaming-dma-mappings)
 was re-read for completed-activity/synchronization scope. Python observation and pin rules
 are original model contracts, not real-driver validation or a general timeout recovery policy.
+
+## L6 decision-status worksheet — checked 2026-12-13
+
+[Zephyr Twister](https://docs.zephyrproject.org/latest/develop/twister/index.html),
+rolling documentation, distinguishes build-only records from executed tests. The
+[L6 worked policy controls](../labs/handouts/lab06_qualification.md) call the existing
+course `qualification_matrix.decide` with fabricated records and retain known failures
+when evidence is invalid. The summary precedence is a course policy, not a Twister
+status mapping. No logs are authenticated and no hardware or Twister run is claimed.
