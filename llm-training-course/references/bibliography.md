@@ -212,3 +212,11 @@ The [worked training budget](../labs/L0_training_budget/) rechecks the existing 
 and residual memory. The 70B/512-DP worksheet is original arithmetic on `model_state_bytes`,
 not the paper's 7.5B/64 example or a measured capacity claim. Actual peak memory and deferred
 runtime qualification are outside the fixture's evidence scope.
+
+## L3 response-token aggregation worksheet — checked 2026-12-10
+
+The [worked loss exercise](../labs/L3_sft_packing/) revisits Tülu 3
+([v1 §4.3.2](https://arxiv.org/html/2411.15124v1#S4.SS3.SSS2)) and the existing
+`masked_loss_sum`/aggregation-test contract. Exact Fraction arithmetic on original
+synthetic losses checks partition invariance. It is not a PyTorch/model execution,
+distributed qualification or a revision to the historical training result table.

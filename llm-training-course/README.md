@@ -357,6 +357,10 @@ llm-training-course/
 │   └── README.md                    # Lab index
 ├── references/
 │   ├── reviews/
+│   │   ├── 2026-12-10-token-weighting/
+│   │   │   ├── README.md
+│   │   │   ├── before.png
+│   │   │   └── after.png
 │   │   └── 2026-12-07-state-budget/
 │   │       ├── README.md
 │   │       ├── before.png

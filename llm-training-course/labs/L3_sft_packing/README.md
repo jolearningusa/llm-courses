@@ -53,6 +53,60 @@ Your numbers will differ with the PyTorch version and the hardware.
 Padded and packed runs compute the same loss at every step (the checks above). Their trained models still
 differ a little, because the two batch layouts round differently and small differences grow over 500 steps.
 
+## Worked aggregation: count supervised tokens, not micro-batches
+
+For task 3, use constructed per-token losses before running a model. Micro-batch A
+has two supervised tokens with total loss 6; B has six with total loss 6. The pooled
+mean is `(6 + 6) / (2 + 6) = 1.5`. Averaging the two means instead gives
+`(6/2 + 6/6) / 2 = 2`, giving each micro-batch equal weight despite unequal token counts.
+
+| Micro-batch | Supervised tokens | Loss sum | Mean | Weight in pooled mean |
+| --- | --- | --- | --- | --- |
+| A | 2 | 6 | 3 | 2/8 |
+| B | 6 | 6 | 1 | 6/8 |
+
+The denominator counts positions selected by the response loss mask, including the
+closing assistant `<|end|>` in this lab. It does not count padding, user tokens or
+merely the number of conversations. `masked_loss_sum` in `model.py` returns exactly
+the two quantities needed: masked loss sum and mask sum.
+
+This standard-library exercise runs independently of PyTorch:
+
+```python
+from fractions import Fraction as F
+
+chunks = [[4, 2], [1, 1, 1, 1, 1, 1]]  # synthetic supervised-token losses
+loss_sum = sum(sum(c) for c in chunks)
+count = sum(len(c) for c in chunks)
+pooled = F(loss_sum, count)
+mean_of_means = sum(F(sum(c), len(c)) for c in chunks) / len(chunks)
+print("pooled / mean of means:", pooled, mean_of_means)
+assert (pooled, mean_of_means) == (F(3, 2), 2)
+
+# Same ordered tokens; change only the micro-batch boundary.
+flat = [x for c in chunks for x in c]
+resplit = [flat[:1], flat[1:]]
+assert F(sum(map(sum, resplit)), sum(map(len, resplit))) == pooled
+wrong_resplit = sum(F(sum(c), len(c)) for c in resplit) / len(resplit)
+print("resplit pooled / mean of means:", pooled, wrong_resplit)
+assert wrong_resplit == F(18, 7)
+```
+
+**Submit:** derive 18/7 for the resplit and explain why the correct objective stays
+3/2. With a fixed model and mask, use `sum(loss_sums) / sum(token_counts)` over the
+same accumulation window; do not add an extra division by the micro-batch count.
+A micro-batch with zero supervised tokens has no individual mean. Its sum/count
+contribution is zero; if the entire window has zero count, the pooled mean is undefined
+and needs explicit handling rather than an invented denominator. Distributed gradient
+reducers have their own scaling rules: check the trainer's effective normalization before
+translating this scalar calculation into a distributed update.
+
+Reading: [Tülu 3 v1, §4.3.2](https://arxiv.org/html/2411.15124v1#S4.SS3.SSS2)
+(checked 2026-12-10), batch aggregation. These losses are original arithmetic fixtures,
+not model logits, a training run or a reproduction of the paper's results. The existing
+PyTorch aggregation test remains the model-level check; the example above does not
+qualify a framework version or distributed configuration.
+
 ## Tasks
 
 1. Why does putting the loss on the user's tokens hurt here so much? The user's words are random letters:
