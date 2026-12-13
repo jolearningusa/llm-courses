@@ -9,6 +9,72 @@ and what users wait for is the whole program. In this lab you write a small disc
 to compare a per-call policy with two program-aware ones (in the spirit of Continuum and Autellix from the
 deck), and then check one result on a real vLLM server.
 
+## Warm-up: program time is not call service time
+
+Before implementing Part A, work through this constructed timeline. All times are ms.
+Use one non-preemptive GPU slot, enough KV capacity to retain A's cache, no KV expiry,
+no re-prefill or launch overhead, and tools that consume no GPU slot (the lab model).
+Program A arrives at 0 with steps `[(10, 90), (10, 0)]`; B arrives at 10 with
+`[(20, 0)]`. A step is `(LLM service, following tool time)`. A program finishes only
+when its final tool ends; the final tool times here are zero.
+
+| Interval | GPU slot | Program A | Program B |
+| --- | --- | --- | --- |
+| 0–10 | A, first call | LLM service | Not arrived |
+| 10–30 | B, only call | Tool running | LLM service |
+| 30–100 | Idle | Tool running | Done |
+| 100–110 | A, second call | LLM service | Done |
+
+A finishes at 110, B at 30. **JCT = finish − arrival**, so their JCTs are 110 and
+20, averaging **65 ms**. The three calls consume 10, 20 and 10 ms of GPU service:
+mean call service is **40/3 ms**. These averages have different denominators and
+measure different things. Neither is the other metric's estimate.
+
+The observation window is 0–110: constructed GPU busy fraction is **40/110 = 4/11**.
+Adding the program JCTs gives 130 ms, not the 110 ms makespan: B runs while A's tool
+is running. A long tool call keeps its program alive without occupying the GPU in
+this model. Actual tools may use GPUs; that would require a different resource model.
+
+Run this standalone worksheet **from `labs/kit/`**. It imports the provided `Program`
+data class but does not call the unfinished simulator or policy functions:
+
+```python
+from fractions import Fraction as F
+from nanoos.sched_sim import Program
+
+a = Program("A", 0, [(10, 90), (10, 0)])
+b = Program("B", 10, [(20, 0)])
+programs = {p.id: p for p in (a, b)}
+# Hand-derived intervals, not Simulator.run output.
+gpu = [("A", 0, 0, 10), ("B", 0, 10, 30), ("A", 1, 100, 110)]
+assert all(left[3] <= right[2] for left, right in zip(gpu, gpu[1:]))
+for pid, step, start, end in gpu:
+    assert end - start == programs[pid].steps[step][0]
+assert gpu[2][2] == gpu[0][3] + a.steps[0][1]  # A becomes ready at 100
+finish = {pid: end + programs[pid].steps[step][1]
+          for pid, step, start, end in gpu
+          if step == len(programs[pid].steps) - 1}
+jct = {pid: done - programs[pid].arrival_ms for pid, done in finish.items()}
+service = sum(end - start for _, _, start, end in gpu)
+assert jct == {"A": 110, "B": 20}
+assert F(sum(jct.values()), len(jct)) == 65
+assert F(service, len(gpu)) == F(40, 3)
+assert F(service, max(finish.values())) == F(4, 11)
+print("JCT:", jct, "mean:", F(sum(jct.values()), len(jct)))
+print("mean call service:", F(service, len(gpu)), "busy fraction:", F(4, 11))
+```
+
+**Submit:** change only A's first tool from 90 to 200 ms. Derive its second GPU
+interval, both JCTs, and mean JCT before checking: A runs again at 210–220,
+JCTs are A=220 and B=20, mean JCT=120 ms. Mean call service stays 40/3 ms.
+Explain why monitoring call service alone misses the extra user delay. This case has
+no competing ready requests, so it does **not** establish a scheduling policy winner.
+
+Reading: [Autellix v1, §3](https://arxiv.org/html/2502.13965v1#S3)
+(checked 2026-12-11) separates program waiting, execution and external interruptions.
+The timeline is an original arithmetic exercise under `nanoos/sched_sim.py`'s model,
+not a paper reproduction, simulator measurement, vLLM replay or GPU-utilization measurement.
+
 ## Part A: build the simulator (graded)
 
 Open `nanoos/sched_sim.py`. The module docstring defines the model: programs, steps, GPU slots, KV slots,
