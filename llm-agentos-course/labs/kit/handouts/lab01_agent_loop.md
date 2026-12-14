@@ -30,6 +30,79 @@ Implement `call_model`, `run_tools` and `run`. `make grade LAB=1` runs 19 tests 
 which can raise errors (`{"raise": "429"}`) and stall (`{"delay_s": 2}`) on cue. Lab 0's tracer is used if you
 finished it; nothing here depends on it.
 
+## Worked checkpoint: completion order versus call order
+
+For behavior 2, distinguish three things: the assistant's input order, the order
+in which work finishes, and the identity attached to each result. Suppose one turn
+requests `read_file(first.txt)` as call A and `read_file(second.txt)` as call B.
+B finishes first. Appending its text and later zipping completion-order results
+with `[A, B]` would incorrectly attach second.txt's content to A.
+
+| Boundary | First item | Second item |
+| --- | --- | --- |
+| Assistant call order | A: first.txt | B: second.txt |
+| Observed completion order | B: second.txt | A: first.txt |
+| Required result order in this lab | A: first.txt | B: second.txt |
+
+Run from `labs/kit/`. This small standard-library exercise imports the provided
+`ToolCall` type. The worker returns synthetic strings; it reads no files and makes
+no model/tool-service calls. An event forces A to wait until the collector has seen
+B, avoiding assumptions about which thread happens to be faster:
+
+```python
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from threading import Event
+from nanoos.types import ToolCall
+
+calls = [ToolCall('A', 'read_file', {'path': 'first.txt'}),
+         ToolCall('B', 'read_file', {'path': 'second.txt'})]
+release_a = Event()
+def worker(call):
+    if call.id == 'A' and not release_a.wait(timeout=5):
+        raise RuntimeError('fixture watchdog: collector did not release A')
+    return 'synthetic result for ' + call.arguments['path']
+
+ordered = [None] * len(calls)
+completion_ids = []
+with ThreadPoolExecutor(max_workers=2) as pool:
+    future_to_index = {pool.submit(worker, call): i for i, call in enumerate(calls)}
+    try:
+        for future in as_completed(future_to_index, timeout=5):
+            i = future_to_index[future]
+            completion_ids.append(calls[i].id)
+            ordered[i] = future.result()
+            if calls[i].id == 'B':
+                release_a.set()
+    finally:
+        release_a.set()  # also unblock A if the collector raises
+
+messages = [{'role': 'tool', 'tool_call_id': call.id, 'content': output}
+            for call, output in zip(calls, ordered)]
+assert completion_ids == ['B', 'A']
+assert [(m['tool_call_id'], m['content']) for m in messages] == [
+    ('A', 'synthetic result for first.txt'),
+    ('B', 'synthetic result for second.txt')]
+print('completed:', completion_ids)
+print('returned:', [m['tool_call_id'] for m in messages])
+```
+
+The timeouts are fixture watchdogs, not latency measurements. The `finally` unblocks
+this cooperative worker; it does not cancel a running thread or prove interrupt safety.
+In your implementation, carry each `(output, is_error)` through the same index mapping;
+retain blocked and failed calls in their original slots too. Then build messages with
+the corresponding call IDs, as `nanoos/loop.py` and `nanoos/types.py` specify.
+
+**Submit:** explain why grouping by tool name loses identity when both calls use
+`read_file`. Show the incorrect A/B pairing produced by zipping completion-order
+text with input-order calls. This worksheet handles one successful independent turn;
+your loop must still implement hooks, errors, retries and interrupts. A fixed return
+order does not make dependent or conflicting side effects safe to run concurrently.
+
+Reading checked 2026-12-14: [Python 3.14 concurrent.futures, as_completed](https://docs.python.org/3.14/library/concurrent.futures.html#concurrent.futures.as_completed)
+yields completed futures; mapping each future back to its submitted work preserves
+identity. Call-order output is this lab's declared contract. This exercise does not
+call the unfinished `run_tools` or establish a full Lab 1 pass or model speedup.
+
 ## Part B: measure (report)
 
 1. **Same tasks, two loops.** Run the basic tier three times with each loop on the same model:

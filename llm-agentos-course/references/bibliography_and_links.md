@@ -409,3 +409,12 @@ uses original constructed intervals under the provided `nanoos/sched_sim.py` mod
 Its exact-arithmetic worksheet imports the real `Program` data class and runs independently
 of the student simulator TODOs. No paper performance result, vLLM replay, policy comparison
 or GPU measurement is reproduced or claimed.
+
+## Lab 1 parallel-call identity worksheet — checked 2026-12-14
+
+[Python 3.14 concurrent.futures, as_completed](https://docs.python.org/3.14/library/concurrent.futures.html#concurrent.futures.as_completed),
+completed futures and association with submitted work. The
+[Lab 1 checkpoint](../labs/kit/handouts/lab01_agent_loop.md) uses the provided ToolCall
+data class and event-controlled synthetic workers. Input-order output and matching
+call IDs follow the local loop/types contract. No model calls, full loop qualification,
+side-effect concurrency guarantee or latency improvement is claimed.
