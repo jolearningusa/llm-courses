@@ -220,3 +220,11 @@ The [worked loss exercise](../labs/L3_sft_packing/) revisits Tülu 3
 `masked_loss_sum`/aggregation-test contract. Exact Fraction arithmetic on original
 synthetic losses checks partition invariance. It is not a PyTorch/model execution,
 distributed qualification or a revision to the historical training result table.
+
+## L6 reference-adjusted DPO margin — checked 2026-12-14
+
+[DPO v3, §4, Eq. 7 and following gradient](https://arxiv.org/html/2305.18290v3#S4).
+The [worked L6 comparison](../labs/L6_dpo/) uses original whole-answer probabilities
+with a fixed positive-support reference. It contrasts raw likelihood with reference-adjusted
+margin and checks loss/gradient weights against the existing NumPy function. No
+language-model training or new preference-quality result is claimed.
