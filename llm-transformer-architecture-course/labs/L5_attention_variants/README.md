@@ -25,6 +25,66 @@ The tests check that cached one-token-at-a-time decoding equals full recomputati
 and MLA; that the cache sizes and byte counts match the decks; that block-by-block attention equals the
 direct computation; and that MLA's absorbed decoding equals its explicit form.
 
+## Worked online softmax: earlier state needs a new scale
+
+Before task 4, trace one query over two one-key blocks with scores `[0, log 2]`
+and scalar values `[10,20]`. Direct softmax weights are `[1/3,2/3]`, so the output
+is `50/3`. The lab keeps a running maximum m, a shifted denominator l, and an
+**unnormalized** weighted-value numerator u (`o` in the implementation). Output is u/l.
+
+After the first block, `(m,l,u) = (0,1,10)`. The second block raises m to log 2.
+Old exponentials were measured relative to 0; new ones are relative to log 2.
+Multiply both old l and old u by `exp(0-log 2) = 1/2` before adding the new block:
+
+| State after second block | l | u | Output u/l |
+| --- | --- | --- | --- |
+| Correctly rescaled old state | 1/2 + 1 = 3/2 | 10/2 + 20 = 25 | 50/3 |
+| Deliberately omit both rescalings | 1 + 1 = 2 | 10 + 20 = 30 | 15 |
+
+Run from the lab directory. Two identical queries give the same row twice; d=1
+makes the usual `1/sqrt(d)` scale equal 1. **Noncausal** attention deliberately
+lets both queries see both keys:
+
+```python
+import numpy as np
+from attention import blockwise_attention
+
+q = np.ones((2, 1), dtype=np.float64)
+k = np.array([[0.], [np.log(2.)]])
+v = np.array([[10.], [20.]])
+scale = np.exp(0 - np.log(2.))
+l_new = 1 * scale + 1
+u_new = 10 * scale + 20
+expected = u_new / l_new
+np.testing.assert_allclose([scale, l_new, u_new, expected], [0.5, 1.5, 25, 50/3])
+for block in (1, 2):
+    actual = blockwise_attention(q, k, v, block=block, causal=False)
+    np.testing.assert_allclose(actual, np.full((2, 1), expected), atol=1e-12)
+wrong = (10 + 20) / (1 + 1)  # deliberately mix old and new reference maxima
+assert not np.isclose(wrong, expected)
+# Paired key/value permutation preserves this noncausal computation.
+reverse = blockwise_attention(q, k[::-1], v[::-1], block=1, causal=False)
+np.testing.assert_allclose(reverse, np.full((2, 1), expected), atol=1e-12)
+print('scale / denominator / numerator:', scale, l_new, u_new)
+print('correct / omitted rescaling:', round(expected, 6), wrong)
+```
+
+**Submit:** derive `scale=exp(m_old-m_new)` by rewriting each old exponential
+with the new maximum. Explain why scaling only the denominator or only the numerator
+also changes the answer. Then process the larger score first: the maximum never
+increases on the second block, so the second rescaling factor is 1. A fixture with
+that order alone can miss the omission; test a rising maximum too.
+
+The permutation check applies to this noncausal paired K/V example. Reordering keys
+under a causal mask requires preserving token-position semantics; do not transfer
+this assertion blindly. These are forward arithmetic checks, not GPU timing, a fused
+backward-memory result, a serving-cache pass or learned context-quality evidence.
+
+Reading checked 2026-12-15: [FlashAttention (2022), arXiv v2, §3.1, tiling/softmax decomposition](https://arxiv.org/html/2205.14135v2#S3.SS1).
+The numbers are an original course fixture using the existing NumPy function. The
+paper and lab may represent normalized output versus unnormalized accumulation
+differently; track the invariant u/l rather than matching variable names alone.
+
 ## Tasks
 
 1. In `GroupedAttention.step`, print the cache shapes after 12 tokens for `n_kv_heads` = 8, 2 and 1.

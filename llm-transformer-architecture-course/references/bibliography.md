@@ -186,3 +186,12 @@ rotation matrices and the relative-position dot-product identity. The
 the existing NumPy `rope` function; a common shift preserves scores while an unequal
 shift can preserve norms and change scores. This is arithmetic execution evidence,
 not a learned context-quality result, cache implementation or serving qualification.
+
+## L5 online-softmax rescaling worksheet — checked 2026-12-15
+
+[FlashAttention (2022), arXiv v2, §3.1](https://arxiv.org/html/2205.14135v2#S3.SS1), tiling and
+softmax decomposition across blocks. The [L5 worked fixture](../labs/L5_attention_variants/)
+uses original two-key scores/values and the existing NumPy forward implementation.
+It checks both denominator and unnormalized numerator rescaling, block-size agreement
+and a noncausal paired K/V permutation. No device, fused backward-memory, serving or
+learned context-quality result is claimed.
