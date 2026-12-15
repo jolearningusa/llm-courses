@@ -114,6 +114,10 @@ ml101-neural-networks-course/
 │   └── README.md                    # Lab index
 ├── references/
 │   ├── reviews/                     # Dated before/after teaching reviews
+│   │   ├── 2026-12-15-log-softmax/
+│   │   │   ├── README.md
+│   │   │   ├── before.png
+│   │   │   └── after.png
 │   │   ├── 2026-12-12-dropout-mask/
 │   │   │   ├── README.md
 │   │   │   ├── before.png
