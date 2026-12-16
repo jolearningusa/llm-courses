@@ -295,3 +295,12 @@ rolling documentation: capacity checking precedes touching computed blocks. The
 course model's incremental reference rollback, which can retain idle token keys.
 Executed logical state transitions do not establish computed KV, actual vLLM behavior
 or serving latency. No tracked runtime qualification is advanced.
+
+## L8 replay boundary worksheet — checked 2026-12-16
+
+[vLLM chunked prefill](https://docs.vllm.ai/en/latest/configuration/optimization/#chunked-prefill),
+rolling documentation, batches decode and prefill work under token budgets. The
+[L8 worked trace](../labs/kit/handouts/lab08_scheduling.md) derives the separate course
+model's admission, decode-ready snapshot and iteration-end visibility rules. Costs
+are constructed virtual time; no engine execution, GPU throughput or production
+latency measurement is claimed.
