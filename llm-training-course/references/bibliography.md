@@ -228,3 +228,7 @@ The [worked L6 comparison](../labs/L6_dpo/) uses original whole-answer probabili
 with a fixed positive-support reference. It contrasts raw likelihood with reference-adjusted
 margin and checks loss/gradient weights against the existing NumPy function. No
 language-model training or new preference-quality result is claimed.
+
+## LoRA first-step worksheet — checked 2026-12-17
+
+- Hu et al., [LoRA: Low-Rank Adaptation of Large Language Models, v2 §4.1](https://arxiv.org/html/2106.09685v2#S4.SS1), arXiv:2106.09685v2 (2021-10-16). Frozen base, Gaussian A/zero B initialization and alpha/r scaling motivate L4's exercise. The hand-derived factor gradients and deterministic one-step SGD fixture use the course's unchanged NumPy implementation; no paper benchmark or optimizer reproduction is claimed.
