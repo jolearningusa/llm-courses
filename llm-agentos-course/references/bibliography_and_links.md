@@ -418,3 +418,8 @@ completed futures and association with submitted work. The
 data class and event-controlled synthetic workers. Input-order output and matching
 call IDs follow the local loop/types contract. No model calls, full loop qualification,
 side-effect concurrency guarantee or latency improvement is claimed.
+
+## Audit chain evidence boundary — checked 2026-12-17
+
+- Laurie, Messeri and Stradling, [RFC 9162: Certificate Transparency Version 2.0, §4.9–4.10](https://www.rfc-editor.org/rfc/rfc9162.html#section-4.9), December 2021, Experimental RFC. A signed tree head includes tree size and root hash. L6 uses this only as a comparison for independently authenticated commitments, not as an implemented protocol: its linear seq/prev chain, standalone counterexamples and assumed trusted snapshot tuple do not implement Merkle proofs, signatures or durable logging.
+- L6's final-entry edit, suffix truncation and full-rebuild counterexamples follow the existing `AuditLog.verify` docstring contract in `labs/kit/nanoos/policy.py`; its student TODOs and internal-consistency grading expectations remain unchanged.
