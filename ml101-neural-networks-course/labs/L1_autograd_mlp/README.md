@@ -14,6 +14,72 @@ python mlp.py                # the numbers quoted in decks 05 and 07 (about 10 s
 python -m unittest           # autograd/MLP and diagnostic checks, a few seconds
 ```
 
+## Worked accumulation: reused value and broadcast bias
+
+Before task 1, trace `z = x + b`, then `L = sum(z * z)` for three rows of x
+and one shared two-element bias. Two different sums happen during backward:
+
+1. The multiplication has **two edges to the same z**. Each contributes z, so the
+   total `dL/dz` is `2z`. Visiting a tensor once in topological order does not discard
+   either edge's contribution.
+2. Forward broadcast reuses each bias element in three rows. Its backward operation
+   sums those row contributions to recover shape `(2,)`; it does not take their mean.
+
+| Row | z | dL/dz = dL/dx |
+| --- | --- | --- |
+| 0 | `[11, 22]` | `[22, 44]` |
+| 1 | `[13, 24]` | `[26, 48]` |
+| 2 | `[15, 26]` | `[30, 52]` |
+
+Thus `L = 2251` and `dL/db = [78, 144]`. Run from this lab directory:
+
+```python
+import numpy as np
+from autograd import Tensor
+
+x = Tensor([[1., 2.], [3., 4.], [5., 6.]])
+b = Tensor([10., 20.])
+z = x + b
+loss = (z * z).sum()  # Two edges from the same z, not two independent values.
+loss.backward()
+expected = np.array([[22., 44.], [26., 48.], [30., 52.]])
+assert float(loss.data) == 2251.
+np.testing.assert_array_equal(z.grad, expected)
+np.testing.assert_array_equal(x.grad, expected)
+np.testing.assert_array_equal(b.grad, [78., 144.])
+assert b.grad.shape == b.data.shape == (2,)
+print('sum loss / bias gradient:', float(loss.data), b.grad.tolist())
+
+# Distinct wrong answers: missing a graph edge versus averaging broadcast copies.
+missing_edge = z.data.sum(axis=0)
+wrong_average = expected.mean(axis=0)
+np.testing.assert_array_equal(missing_edge, [39., 72.])
+np.testing.assert_array_equal(wrong_average, [26., 48.])
+assert not np.allclose(b.grad, missing_edge)
+assert not np.allclose(b.grad, wrong_average)
+print('missing edge / wrong average:', missing_edge.tolist(), wrong_average.tolist())
+
+# Build a fresh graph for a different objective: mean over all six elements.
+x2, b2 = Tensor(x.data.copy()), Tensor(b.data.copy())
+z2 = x2 + b2
+(z2 * z2).mean().backward()
+np.testing.assert_allclose(b2.grad, b.grad / 6.)
+np.testing.assert_allclose(b2.grad, [13., 24.])
+print('element-mean bias gradient:', b2.grad.tolist())
+```
+
+**Predict and submit:** derive both wrong bias gradients, then explain why changing
+`sum()` to an elementwise `mean()` divides the correct answer by **six**, not three.
+Broadcast reversal still sums across rows; the loss reduction supplies the normalization.
+The exercise uses fresh graphs to compare objectives. This teaching engine's `backward()`
+resets reachable gradients before each call, so graph-edge accumulation here is separate
+from any framework's gradient accumulation across repeated backward calls or micro-batches.
+
+Reading: [Stanford CS231n backpropagation notes](https://cs231n.github.io/optimization-2/),
+“Gradients add up at forks” and vectorized operations (rolling notes, checked 2026-12-18).
+The table and controls are original NumPy arithmetic using the unchanged course engine;
+a pass on this fixture does not establish correctness for every operator or model.
+
 ## Tasks
 
 1. Read `Tensor.__matmul__` and `_unbroadcast`. Derive ∂L/∂A and ∂L/∂B for Y = AB from the

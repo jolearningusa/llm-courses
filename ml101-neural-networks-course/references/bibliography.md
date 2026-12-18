@@ -155,3 +155,7 @@ softmax overflow/underflow and direct log-softmax. The
 [L0 worked comparison](../labs/L0_linear_logistic/) uses original float64 logits
 and the existing NumPy functions to distinguish finite log loss from a rounded-zero
 probability. No new classifier result or arbitrary-input/dtype qualification is claimed.
+
+## L1 reused/broadcast gradient worksheet — checked 2026-12-18
+
+- [Stanford CS231n: Backpropagation, Intuitions](https://cs231n.github.io/optimization-2/), rolling course notes, gradient accumulation at forks and vectorized operations. L1's fixed three-row example derives separate graph-edge accumulation and broadcast-axis summation, then contrasts sum and element-mean objectives against the unchanged NumPy engine. These are arithmetic controls, not trained-model or framework-wide qualification.
