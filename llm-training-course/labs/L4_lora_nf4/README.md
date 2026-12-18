@@ -47,6 +47,67 @@ r =  4:   448 trainable, loss 0.00000, best possible 0.00000
 r =  8:   896 trainable, loss 0.00006, best possible 0.00000
 ```
 
+## Worked first step: zero update can still learn
+
+For task 1, write `s = alpha/r`, `Delta = s B A` and
+`G = dL/dDelta`, with shapes `A: r × k`, `B: d × r`, `G: d × k`.
+The chain rule gives `gA = s B.T G` and `gB = s G A.T`, matching
+`LoRALinear.backward`. With `B = 0`, the initial update and `gA` are zero;
+`gB` can be nonzero. After B changes, A can receive a gradient on the next step.
+This is possible, not guaranteed: `G A.T` can also vanish for particular data.
+
+Use the constructed rank-one case below: `W0 = 0`, `s = 1`,
+`A = [1, 2]`, `B = [0, 0].T`, input `[1, 0]`, target `[1, -1]`,
+and loss `0.5 * sum((prediction - target)**2)` (no averaging).
+
+| Point | Prediction | gA | gB |
+| --- | --- | --- | --- |
+| Before first SGD step | `[0, 0]` | `[0, 0]` | `[-1, 1].T` |
+| After step size 0.1; recompute gradients | `[0.1, -0.1]` | `[-0.18, 0]` | `[-0.9, 0.9].T` |
+
+Run from this lab directory with NumPy and assertions enabled:
+
+```python
+import numpy as np
+from lora import LoRALinear
+
+layer = LoRALinear(np.zeros((2, 2)), r=1, alpha=1,
+                   rng=np.random.default_rng(0))
+layer.A[:] = [[1., 2.]]  # Chosen for hand arithmetic, not Gaussian sampling.
+x, target = np.array([[1., 0.]]), np.array([[1., -1.]])
+np.testing.assert_array_equal(layer.forward(x), [[0., 0.]])
+ga, gb = layer.backward(x, layer.forward(x) - target)
+np.testing.assert_array_equal(ga, [[0., 0.]])
+np.testing.assert_array_equal(gb, [[-1.], [1.]])
+layer.A -= 0.1 * ga  # Simultaneous SGD: both gradients use the old factors.
+layer.B -= 0.1 * gb
+np.testing.assert_allclose(layer.forward(x), [[0.1, -0.1]])
+ga_next, _ = layer.backward(x, layer.forward(x) - target)
+np.testing.assert_allclose(ga_next, [[-0.18, 0.]])
+print('first gA / gB:', ga.tolist(), gb.tolist())
+print('next gA:', ga_next.tolist())
+
+layer.A.fill(0)
+layer.B.fill(0)
+ga_zero, gb_zero = layer.backward(x, layer.forward(x) - target)
+assert not np.any(ga_zero) and not np.any(gb_zero)
+layer.A[:] = [[1., 2.]]
+layer.B[:] = [[1.], [1.]]
+np.testing.assert_array_equal(layer.forward(x), [[1., 1.]])
+print('both-zero gradients vanish; both-nonzero output:', layer.forward(x).tolist())
+```
+
+**Explain:** both-zero initialization preserves the base output but leaves both factor
+gradients zero under this loss and ordinary gradient updates. Initializing both factors
+nonzero generally changes the base output immediately, as this fixture shows; it does
+not necessarily prevent learning. Distinguish a zero initial adapter update from a zero
+gradient for every trainable factor. Compute both gradients before mutating either factor.
+
+Reading: [Hu et al., LoRA v2, §4.1](https://arxiv.org/html/2106.09685v2#S4.SS1),
+checked 2026-12-17, uses Gaussian A, zero B and alpha/r scaling. The fixed A and single
+SGD step here are original arithmetic fixtures against the existing NumPy layer;
+they do not reproduce the paper's optimizer, benchmark quality or convergence results.
+
 ## Tasks
 
 1. The LoRA paper initializes B to zero and A at random. What goes wrong if both start at zero? If both

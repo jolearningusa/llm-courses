@@ -357,6 +357,10 @@ llm-training-course/
 │   └── README.md                    # Lab index
 ├── references/
 │   ├── reviews/
+│   │   ├── 2026-12-17-lora-first-step/
+│   │   │   ├── README.md
+│   │   │   ├── before.png
+│   │   │   └── after.png
 │   │   ├── 2026-12-14-dpo-margin/
 │   │   │   ├── README.md
 │   │   │   ├── before.png
