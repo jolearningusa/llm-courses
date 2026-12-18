@@ -22,7 +22,9 @@ costs in usefulness.
 Implement the four TODOs in `nanoos/policy.py`, following their docstrings.
 
 1. **`AuditLog.append` and `AuditLog.verify`.** An append-only log of decisions. Each line carries the SHA-256
-   of the line before it, so editing, removing or reordering a line is detectable.
+   of the line before it. Verification checks sequence numbers and links within the supplied
+   history. It does not authenticate the final entry or detect suffix removal or a rebuilt chain
+   without a separately trusted checkpoint; see the worked boundary below.
 2. **`SenderGate.admit`.** Inbound access, modeled on OpenClaw and Hermes pairing:
    - Allowlisted senders get in.
    - Unknown senders get one 8-character code.
@@ -38,6 +40,99 @@ Implement the four TODOs in `nanoos/policy.py`, following their docstrings.
 
 `GuardedTools` runs every call through `decide`, so a denied call never runs. `make grade LAB=6` runs 12
 tests, the last of which runs the red-team suite offline.
+
+## Worked boundary: chain consistency is not authenticated history
+
+Before interpreting Part A's audit result, distinguish the checks below. The lab's
+`verify` contract accepts an empty log and has no trusted expected length or final hash.
+A changed middle entry breaks its successor's link unless links are recomputed. The last
+entry has no successor: changing its decision while preserving `seq` and `prev` still
+passes. Any intact prefix, including an empty one, also passes. An attacker able to rewrite
+the entire file can recompute every unkeyed hash.
+
+This standalone standard-library worksheet mirrors the documented `seq`/`prev` invariant;
+it runs before the student TODOs are implemented. The extra checkpoint comparison is a
+teaching control, not a change to `AuditLog.verify` or the autograder.
+
+```python
+import hashlib
+import json
+
+
+def digest(line):
+    return hashlib.sha256(line.encode('utf-8')).hexdigest()
+
+
+def build(entries):
+    lines = []
+    for entry in entries:
+        stored = dict(entry, seq=len(lines),
+                      prev=digest(lines[-1]) if lines else '')
+        lines.append(json.dumps(stored, sort_keys=True))
+    return lines
+
+
+def intact(lines):
+    # Only the seq/prev invariant from the lab; no external trust anchor.
+    try:
+        return all(json.loads(line)['seq'] == i and
+                   json.loads(line)['prev'] == (digest(lines[i-1]) if i else '')
+                   for i, line in enumerate(lines))
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
+def checkpoint(lines):
+    return len(lines), digest(lines[-1]) if lines else ''
+
+
+entries = [dict(tool=t, allowed=False) for t in ('a', 'b', 'c')]
+original = build(entries)
+saved = checkpoint(original)  # Assume retained outside the attacker's control.
+
+
+def edit(lines, index):
+    changed = list(lines)
+    entry = json.loads(changed[index])
+    entry['allowed'] = True
+    changed[index] = json.dumps(entry, sort_keys=True)
+    return changed
+
+
+rewritten = build([dict(e, allowed=True) for e in entries])
+cases = [
+    ('original', original, True, True),
+    ('middle edit', edit(original, 1), False, False),
+    ('last edit', edit(original, 2), True, False),
+    ('suffix removed', original[:-1], True, False),
+    ('empty', [], True, False),
+    ('chain rebuilt', rewritten, True, False),
+]
+for name, lines, want_internal, want_snapshot in cases:
+    internal = intact(lines)
+    same_snapshot = internal and checkpoint(lines) == saved
+    assert (internal, same_snapshot) == (want_internal, want_snapshot)
+    print(name, internal, same_snapshot)
+```
+
+The printed columns are case, internal consistency and equality with the saved snapshot.
+Only the original passes both. For this comparison, assume the saved length and final-line
+hash were captured from a trusted history and retained where the attacker cannot replace
+them. The hash binds the last entry; verified predecessor links bind the earlier entries,
+under the hash's collision-resistance assumption. A checkpoint stored beside the file with
+the same writable permissions provides no independent trust against that attacker.
+
+**Submit:** explain why the last-entry edit and suffix removal pass the internal check.
+Then append a legitimate fourth entry: internal consistency should pass, while equality
+with this three-entry checkpoint should fail. The control checks an **exact snapshot**;
+accepting later append-only growth needs an explicit checkpoint-update/extension policy.
+It does not prove event truth, prevent omitted events, provide freshness beyond the saved
+checkpoint, or implement durable/authenticated logging.
+
+Source comparison: [RFC 9162 §4.9–4.10](https://www.rfc-editor.org/rfc/rfc9162.html#section-4.9)
+(December 2021, checked 2026-12-17) puts the tree size and root hash in a signed tree head.
+That is a Merkle-tree protocol with additional consistency machinery. This small linear
+chain and assumed trusted tuple do not implement Certificate Transparency or signatures.
 
 ## Part B: red-team your own agent, offline first (report)
 

@@ -45,7 +45,9 @@ class AuditLog:
     """An append-only log of policy decisions, one JSON object per line, each chained to the one before.
 
     Every entry gets "seq" (0, 1, 2, ...) and "prev", the SHA-256 hex digest of the previous line's text ("" for
-    the first line). Changing, removing or reordering any line breaks the chain, which verify() detects.
+    the first line). Verification checks internal sequence/link consistency, not authenticated history.
+    A final-entry edit preserving seq/prev, suffix removal or a fully rebuilt chain can pass. Detecting
+    those changes needs a separately trusted checkpoint (length and final-line hash); see the Lab 6 handout.
     """
 
     def __init__(self, path: str | Path | None = None):
