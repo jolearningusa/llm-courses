@@ -172,6 +172,10 @@ llm-transformer-architecture-course/
 │   └── README.md                    # Lab index
 ├── references/
 │   ├── reviews/                     # Dated before/after teaching reviews
+│   │   ├── 2026-12-15-online-softmax/
+│   │   │   ├── README.md
+│   │   │   ├── before.png
+│   │   │   └── after.png
 │   │   ├── 2026-12-12-rope-offset/
 │   │   │   ├── README.md
 │   │   │   ├── before.png
