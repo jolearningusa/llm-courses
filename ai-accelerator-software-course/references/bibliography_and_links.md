@@ -66,3 +66,8 @@ rolling documentation, distinguishes build-only records from executed tests. The
 course `qualification_matrix.decide` with fabricated records and retain known failures
 when evidence is invalid. The summary precedence is a course policy, not a Twister
 status mapping. No logs are authenticated and no hardware or Twister run is claimed.
+
+## L2 generation reuse worksheet — checked 2026-12-16
+
+- [Linux DMA Engine API Guide: Further APIs](https://docs.kernel.org/driver-api/dmaengine/client.html#further-apis), rolling upstream documentation. Asynchronous termination needs subsequent synchronization before freeing DMA-accessed memory or callback resources; synchronous termination waits for transfers and running callbacks. This is a lifetime comparison, not a claim that the simulator implements DMAengine or a physical reset driver.
+- The exact ticket, pin and output assertions in L2 derive from the existing `labs/virtual_accelerator.py` functional model. Its reset assumes successful quiescence. The CPU worksheet establishes stale software-event isolation for one constructed trace, with no hardware qualification claim.
