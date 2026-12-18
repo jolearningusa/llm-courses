@@ -147,3 +147,11 @@ training-time inverse-keep scaling and evaluation identity;
 The [worked lab exercise](../labs/L3_regularization_bn/) uses the existing NumPy manual
 layer, its saved forward mask and original scalar moments. Drop probability p is distinguished
 from retention probability. No framework execution or new classifier result is claimed.
+
+## L0 direct log-softmax diagnostic — checked 2026-12-15
+
+[Deep Learning, §4.1](https://www.deeplearningbook.org/contents/numerical.html),
+softmax overflow/underflow and direct log-softmax. The
+[L0 worked comparison](../labs/L0_linear_logistic/) uses original float64 logits
+and the existing NumPy functions to distinguish finite log loss from a rounded-zero
+probability. No new classifier result or arbitrary-input/dtype qualification is claimed.

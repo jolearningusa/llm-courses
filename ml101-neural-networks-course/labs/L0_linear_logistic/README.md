@@ -62,6 +62,63 @@ Reading: Goodfellow, Bengio and Courville, [Deep Learning, Chapter 4](https://ww
 §§4.1 and 4.3 (rounding and gradients), checked 2026-12-05. The fixture and deliberate
 factor-of-two error above are original course exercises; see the [bibliography](../../references/bibliography.md).
 
+## Worked stability check: compute the loss in log space
+
+Task 4 prevents exponential overflow by subtracting each row's maximum. That does
+not guarantee every output probability is representable. For logits `[1000,-1000]`,
+the shifted logits are `[0,-2000]`. In float64, `exp(-2000)` rounds to zero, even
+though the mathematical probability is positive. Taking its log afterward loses
+the finite log-probability that a direct log-softmax calculation can retain.
+
+Let the true class be the second column (index 1):
+
+| Calculation | Float64 result for this fixture |
+| --- | --- |
+| Stable softmax | `[1,0]` |
+| `-log(softmax(...)[1])` | infinity |
+| Direct log-softmax | `[0,-2000]` |
+| Cross-entropy from direct log-softmax | 2000 |
+| Gradient with respect to the two logits | `[1,-1]` |
+
+Run from the lab directory using the provided functions:
+
+```python
+import numpy as np
+from linear_models import (softmax, log_softmax, softmax_cross_entropy,
+                           softmax_cross_entropy_grad)
+
+X = np.array([[1.]], dtype=np.float64)
+W = np.array([[1000., -1000.]], dtype=np.float64)
+y = np.array([1])
+Z = X @ W
+prob = softmax(Z)
+logprob = log_softmax(Z)
+with np.errstate(divide='ignore'):  # the deliberate log(0) comparison only
+    wrong_loss = -np.log(prob[0, y[0]])
+loss = softmax_cross_entropy(X, y, W)
+grad = softmax_cross_entropy_grad(X, y, W)
+assert prob[0, 1] == 0 and np.isinf(wrong_loss)
+np.testing.assert_allclose(logprob, [[0., -2000.]])
+np.testing.assert_allclose(log_softmax(Z + 10000), logprob)
+assert loss == 2000 and np.isfinite(loss)
+np.testing.assert_allclose(grad, [[1., -1.]])
+print('probability / log-probability:', prob.tolist(), logprob.tolist())
+print('composed loss / direct loss:', wrong_loss, loss)
+print('gradient:', grad.tolist())
+```
+
+**Submit:** derive `log_softmax(Z)_j = (Z_j-m) - log(sum(exp(Z-m)))`, with
+`m=max(Z)`, and explain why adding a constant to all logits preserves the result.
+Then clip the rounded probability to `1e-12`: why does its loss become about 27.63
+instead of 2000? Clipping changes the numerical objective; it does not recover the
+lost log-probability. This one-row X makes the weight gradient equal the logit
+gradient `P-one_hot(y)`; for general X, retain `X.T` and the batch denominator.
+
+Reading: Goodfellow, Bengio and Courville, [Deep Learning, §4.1](https://www.deeplearningbook.org/contents/numerical.html)
+(checked 2026-12-15), softmax overflow/underflow and direct log-softmax. This is an
+original finite-logit float64 diagnostic, not a claim that every dtype/input is
+safe or a new training result. No clipping or implementation change is needed here.
+
 ## Tasks
 
 1. Derive `mse_grad` and `softmax_cross_entropy_grad` on paper, then confirm them with `numerical_grad`.
