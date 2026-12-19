@@ -195,3 +195,7 @@ uses original two-key scores/values and the existing NumPy forward implementatio
 It checks both denominator and unnormalized numerator rescaling, block-size agreement
 and a noncausal paired K/V permutation. No device, fused backward-memory, serving or
 learned context-quality result is claimed.
+
+## L7 capacity accounting worksheet — checked 2026-12-18
+
+- Fedus, Zoph and Shazeer, [Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity, v3 §2.2](https://arxiv.org/html/2101.03961v3#S2.SS2), arXiv:2101.03961v3, 2022-06-16. Capacity/overflow in top-1 routing provides the source comparison. L7's constructed top-2 fixture uses the existing `moe.py` loop: dropped assignments, affected/fully dropped token counts, ceil capacity and gates retained without post-drop renormalization. The toy rules are not attributed to all MoE systems and do not reproduce the paper's training or speed results.
