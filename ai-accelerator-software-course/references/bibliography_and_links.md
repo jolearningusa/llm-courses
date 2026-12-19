@@ -71,3 +71,8 @@ status mapping. No logs are authenticated and no hardware or Twister run is clai
 
 - [Linux DMA Engine API Guide: Further APIs](https://docs.kernel.org/driver-api/dmaengine/client.html#further-apis), rolling upstream documentation. Asynchronous termination needs subsequent synchronization before freeing DMA-accessed memory or callback resources; synchronous termination waits for transfers and running callbacks. This is a lifetime comparison, not a claim that the simulator implements DMAengine or a physical reset driver.
 - The exact ticket, pin and output assertions in L2 derive from the existing `labs/virtual_accelerator.py` functional model. Its reset assumes successful quiescence. The CPU worksheet establishes stale software-event isolation for one constructed trace, with no hardware qualification claim.
+
+## L0 submission rejection ledger — checked 2026-12-19
+
+- [Python 3.12 struct byte order/size/alignment](https://docs.python.org/3.12/library/struct.html#byte-order-size-and-alignment): explicit little-endian standard field widths underpin the existing course packet format.
+- [Linux Dynamic DMA mapping guide: CPU and DMA addresses](https://docs.kernel.org/core-api/dma-api-howto.html#cpu-and-dma-addresses), rolling upstream documentation: virtual, physical and bus addresses are distinct concepts; a course buffer handle is none of these. The L0 deep-snapshot/reuse fixture checks only the unchanged `virtual_accelerator.py` submission contract, not physical DMA, driver safety or vendor ABI compatibility.
