@@ -353,6 +353,10 @@ llm-compute-systems-course/
 │   └── optimization-engine.svg
 ├── references/
 │   ├── reviews/
+│   │   ├── 2026-12-19-int4-group-boundaries/
+│   │   │   ├── README.md
+│   │   │   ├── before.png
+│   │   │   └── after.png
 │   │   ├── 2026-12-16-replay-boundaries/
 │   │   │   ├── README.md
 │   │   │   ├── before.png

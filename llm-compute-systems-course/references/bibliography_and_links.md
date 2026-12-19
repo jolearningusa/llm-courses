@@ -304,3 +304,7 @@ rolling documentation, batches decode and prefill work under token budgets. The
 model's admission, decode-ready snapshot and iteration-end visibility rules. Costs
 are constructed virtual time; no engine execution, GPU throughput or production
 latency measurement is claimed.
+
+## L6 int4 group/byte worksheet — checked 2026-12-19
+
+- [Python 3.12 struct: byte order, size and alignment](https://docs.python.org/3.12/library/struct.html#byte-order-size-and-alignment), versioned documentation, little-endian standard sizes and the four-byte float format. L6's exact nibble order, continuous packing across quantization groups and excluded storage costs derive from the unchanged course-owned `precision_lab.py`; this original CPU fixture is not a vendor-format, kernel, throughput or model-quality validation.
