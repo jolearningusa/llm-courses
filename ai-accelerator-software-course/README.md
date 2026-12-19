@@ -93,6 +93,10 @@ ai-accelerator-software-course/
 │   └── virtual_accelerator.py
 ├── references/
 │   ├── reviews/
+│   │   ├── 2026-12-19-rejection-ledger/
+│   │   │   ├── README.md
+│   │   │   ├── before.png
+│   │   │   └── after.png
 │   │   ├── 2026-12-16-generation-reuse/
 │   │   │   ├── README.md
 │   │   │   ├── before.png
