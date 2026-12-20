@@ -232,3 +232,7 @@ language-model training or new preference-quality result is claimed.
 ## LoRA first-step worksheet — checked 2026-12-17
 
 - Hu et al., [LoRA: Low-Rank Adaptation of Large Language Models, v2 §4.1](https://arxiv.org/html/2106.09685v2#S4.SS1), arXiv:2106.09685v2 (2021-10-16). Frozen base, Gaussian A/zero B initialization and alpha/r scaling motivate L4's exercise. The hand-derived factor gradients and deterministic one-step SGD fixture use the course's unchanged NumPy implementation; no paper benchmark or optimizer reproduction is claimed.
+
+## Normalized exact deduplication contract — checked 2026-12-20
+
+- [CCNet text normalization source](https://github.com/facebookresearch/cc_net/blob/242e10d1d694031c82817f895e56e27a02618803/cc_net/text_normalizer.py#L169), commit `242e10d1d694031c82817f895e56e27a02618803`, `normalize_for_dedup`: lowercase and digit replacement are source comparisons. Punctuation/control-character/spacing behavior is not identical to L2's smaller ASCII-punctuation/whitespace normalizer. The source was read at the immutable ref through GitHub's API after the web reader failed. L2's numeric-claim and first-representative examples are original synthetic controls against unchanged course code, not a corpus-quality result.

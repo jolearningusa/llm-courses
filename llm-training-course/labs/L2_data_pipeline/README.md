@@ -36,14 +36,73 @@ classifier, top 90%      347         337           9           0           0    
 ```
 
 - The rules remove all menus and repeated-line pages but none of the spam, whose lines are full sentences.
-- Exact dedup removes byte-for-byte copies only. MinHash removes most near-duplicates; the 9 left are short
-  documents where two edited words change enough 5-grams to fall below 75% similarity.
+- Exact dedup here compares normalized text, so it also groups case, punctuation and numeric variants.
+  The synthetic `exact_dup` label marks literal copies; removing that label does not mean only byte-identical
+  text was removed. MinHash removes most remaining near-duplicates; the 9 left are short documents where
+  two edited words change enough 5-grams to fall below 75% similarity.
 - The classifier, trained on a separate crawl, removes the spam. Keeping the top 85% instead removes 16 good
   documents as well: a classifier threshold always trades recall of good text against precision.
 
+## Worked equivalence: exact after which normalization?
+
+`dedup_exact` keeps the first document for each normalized key. In this lab, “exact”
+refers to normalized-text equality, not raw-byte equality or semantic equivalence.
+Each digit becomes `0`: digit **count** survives, but digit value does not.
+
+| Original text | Course normalization | Retained in input order? |
+| --- | --- | --- |
+| `Revenue: 10 million!` | `revenue 00 million` | Yes, first representative |
+| `revenue 90 million` | `revenue 00 million` | No |
+| `revenue 100 million` | `revenue 000 million` | Yes |
+| `revenue ten million` | `revenue ten million` | Yes |
+| Exact copy of first text | `revenue 00 million` | No |
+
+Run this standard-library worksheet from this lab directory:
+
+```python
+from dedup import normalize, dedup_exact
+
+docs = ['Revenue: 10 million!', 'revenue 90 million',
+        'revenue 100 million', 'revenue ten million', 'Revenue: 10 million!']
+normalized = [normalize(d) for d in docs]
+assert normalized == ['revenue 00 million', 'revenue 00 million',
+                      'revenue 000 million', 'revenue ten million',
+                      'revenue 00 million']
+byte_keep = list(dict.fromkeys(docs))  # Literal string equality control.
+assert byte_keep == docs[:4]
+kept = dedup_exact(docs)
+assert kept == [0, 2, 3]
+assert docs[0] != docs[1] and normalized[0] == normalized[1]
+assert normalize('  REVENUE:	10 million!  ') == normalized[0]
+
+# First occurrence wins: reversing equivalent items changes the retained original.
+order = [1, 0, 2, 3, 4]
+reordered = [docs[i] for i in order]
+retained_original_ids = [order[i] for i in dedup_exact(reordered)]
+assert retained_original_ids == [1, 2, 3]
+assert docs[kept[0]] != docs[retained_original_ids[0]]
+print('byte-equal unique / normalized unique:', len(byte_keep), len(kept))
+print('retained original IDs:', kept, 'after reorder:', retained_original_ids)
+print('distinct numeric claims normalize to:', normalized[0])
+```
+
+**Submit:** explain why the 10-million and 90-million claims are grouped despite their
+different meanings, while 100 million remains separate. The shared normalized input
+explains this outcome; the grouping does not establish that either claim is correct.
+Then record which original survives under a different crawl order. For a real corpus,
+choose the normalization and representative policy deliberately, retain lineage and
+inspect examples where useful numerical distinctions disappear. This demonstration
+changes no filtering policy or historical funnel counts.
+
+Primary source comparison, checked 2026-12-20: [CCNet text_normalizer.py at 242e10d](https://github.com/facebookresearch/cc_net/blob/242e10d1d694031c82817f895e56e27a02618803/cc_net/text_normalizer.py#L169).
+Upstream also lowercases and replaces digits, but its punctuation/control-character and
+spacing behavior differ from this small lab. The exact ASCII-punctuation and whitespace
+rules above come from the unchanged course `dedup.py`, not an upstream-equivalence claim.
+
 ## Checks
 
-- Normalized exact keys ignore case, digits and punctuation, as CCNet's do.
+- Normalized exact keys lowercase, replace each digit with `0`, remove ASCII punctuation and collapse
+  whitespace. This is CCNet-inspired normalization, not its complete upstream implementation.
 - The MinHash estimate is within 0.07 of the true Jaccard similarity with 512 hashes.
 - FineWeb's 14 bands of 8 rows: a pair at similarity (1/14)^(1/8) ≈ 0.72 becomes a candidate with probability
   1 − (1 − 1/14)^14 ≈ 0.65; at 0.5 under 6%; at 0.9 over 99%.
