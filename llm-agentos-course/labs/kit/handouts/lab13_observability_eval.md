@@ -145,6 +145,76 @@ Primary reading: [scikit-learn 1.9.1, Cohen's kappa definition](https://scikit-l
 The fixture uses exact fractions, not scikit-learn; reading that version does not install
 or qualify a dependency.
 
+### Worked reliability check: at least one versus all trials
+
+Before comparing pass@1 with pass^4, distinguish their events. For one task with n
+observed trials and c successes, the kit helpers estimate `pass@k = 1-C(n-c,k)/C(n,k)`
+and `pass^k = C(c,k)/C(n,k)`, for `1 <= k <= n`; use zero for combinations with too
+few successes/failures. The common denominator counts k-element subsets of trials
+**within the same task**.
+
+Use original synthetic outcomes A = `[pass, pass, pass, fail]` and
+B = `[pass, fail, fail, fail]`. At k=2, each task has six possible pairs:
+
+| Task | pass@1 | Pairs with any pass / 6 | Pairs with all pass / 6 |
+| --- | --- | --- | --- |
+| A | 3/4 | 6/6 = 1 | 3/6 = 1/2 |
+| B | 1/4 | 3/6 = 1/2 | 0/6 = 0 |
+| Mean across tasks | 1/2 | 3/4 | 1/4 |
+
+Run from `labs/kit/`; standard library only, no model/judge calls:
+
+```python
+from fractions import Fraction as F
+from itertools import combinations
+from math import isclose
+from run_suite import pass_at_k, pass_hat_k
+
+runs = {'A': [1, 1, 1, 0], 'B': [1, 0, 0, 0]}
+k = 2
+rows = []
+for task, outcomes in runs.items():
+    subsets = list(combinations(outcomes, k))
+    any_pass = F(sum(any(s) for s in subsets), len(subsets))
+    all_pass = F(sum(all(s) for s in subsets), len(subsets))
+    n, c = len(outcomes), sum(outcomes)
+    assert isclose(pass_at_k(n, c, k), float(any_pass))
+    assert isclose(pass_hat_k(n, c, k), float(all_pass))
+    rows.append((F(c, n), any_pass, all_pass))
+    print(task, 'pass@1 / pass@2 / pass^2:', F(c, n), any_pass, all_pass)
+assert rows == [(F(3, 4), F(1), F(1, 2)), (F(1, 4), F(1, 2), F(0))]
+macro = tuple(sum(row[i] for row in rows) / len(rows) for i in range(3))
+assert macro == (F(1, 2), F(3, 4), F(1, 4))
+
+# Pooling mixes different tasks within one hypothetical pair.
+pooled = [outcome for outcomes in runs.values() for outcome in outcomes]
+subsets = list(combinations(pooled, k))
+pooled_any = F(sum(any(s) for s in subsets), len(subsets))
+pooled_all = F(sum(all(s) for s in subsets), len(subsets))
+assert (pooled_any, pooled_all) == (F(11, 14), F(3, 14))
+assert (pooled_any, pooled_all) != macro[1:]
+assert F(3, 4)**2 != rows[0][2]  # Plug-in square is a different finite-sample estimate.
+print('task-mean metrics:', macro)
+print('pooled any / all (different question):', pooled_any, pooled_all)
+```
+
+Pooling all eight trials would yield pass@2 = 11/14 and pass^2 = 3/14: pairs can
+then contain one A run and one B run. This changes the question. Compute each task's
+metric first, then average across the declared task set, as the kit does. For A,
+`(3/4)**2 = 9/16` also differs from the all-pairs estimate 1/2; squaring an observed
+rate is a plug-in estimate, not this combinatorial finite-sample estimator.
+
+**Submit:** enumerate the six A pairs and recompute k=4 for both tasks. The worksheet
+calls the provided helpers with n=4, k=2; `run_suite.py`'s CLI summary instead uses k
+equal to `--trials`. Do not infer a new CLI option from this helper example. Report n,
+k, task set, success oracle and failed trials. Probability interpretation across future
+runs assumes an appropriate repeated-trial sampling contract; these fixed booleans
+establish arithmetic only, not independence, uncertainty or deployed reliability.
+
+Primary reading: [τ-bench v1, §3, Pass^k metric](https://arxiv.org/html/2406.12045v1#S3)
+(2024-06-17, checked 2026-12-20) defines the at-least-one/all-success distinction and
+per-task combinatorial estimators. This example does not run or reproduce τ-bench.
+
 **Compare two configurations.** [`obs_eval.py`](../obs_eval.py) runs each configuration on a tier, traces every
 run, grades it four ways (outcome, exact match and trajectory against the task's scripted solution, and the judge)
 and writes `dashboard.html`:

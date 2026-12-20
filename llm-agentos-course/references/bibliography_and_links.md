@@ -423,3 +423,7 @@ side-effect concurrency guarantee or latency improvement is claimed.
 
 - Laurie, Messeri and Stradling, [RFC 9162: Certificate Transparency Version 2.0, §4.9–4.10](https://www.rfc-editor.org/rfc/rfc9162.html#section-4.9), December 2021, Experimental RFC. A signed tree head includes tree size and root hash. L6 uses this only as a comparison for independently authenticated commitments, not as an implemented protocol: its linear seq/prev chain, standalone counterexamples and assumed trusted snapshot tuple do not implement Merkle proofs, signatures or durable logging.
 - L6's final-entry edit, suffix truncation and full-rebuild counterexamples follow the existing `AuditLog.verify` docstring contract in `labs/kit/nanoos/policy.py`; its student TODOs and internal-consistency grading expectations remain unchanged.
+
+## L13 pass@k/pass^k denominators — checked 2026-12-20
+
+- Yao et al., [τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains, v1 §3](https://arxiv.org/html/2406.12045v1#S3), arXiv:2406.12045v1, 2024-06-17: at-least-one versus all-success probabilities, per-task combinatorial estimates and averaging over tasks. L13 enumerates original synthetic subsets and checks the existing `run_suite.py` helpers; no τ-bench model/user-simulator experiment or deployed reliability is reproduced.
