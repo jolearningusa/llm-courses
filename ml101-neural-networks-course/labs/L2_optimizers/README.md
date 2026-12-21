@@ -18,6 +18,74 @@ python optimizers.py         # the numbers quoted in decks 08 and 09 (a few seco
 python -m unittest           # 12 checks
 ```
 
+## Worked clipping: one norm across all parameter tensors
+
+For task 5, treat all parameter gradients as one conceptual vector. With gradients
+`[3, 4]` and `[[0, 12]]`, their L2 norms are 5 and 12, but the **global** norm is
+`sqrt(5**2 + 12**2) = 13`. A limit of 5 multiplies every gradient by the same factor
+5/13. This preserves the combined direction while limiting the total magnitude.
+
+| Policy | First tensor norm | Second tensor norm | Combined norm |
+| --- | --- | --- | --- |
+| No clipping | 5 | 12 | 13 |
+| Global norm limit 5 | 25/13 | 60/13 | 5 |
+| Independently clip each tensor to 5 | 5 | 5 | sqrt(50), about 7.071 |
+
+Run from this lab directory with NumPy and assertions enabled:
+
+```python
+import numpy as np
+from optimizers import SGD
+
+
+def norm(grads):
+    return float(np.sqrt(sum(float(np.sum(g * g)) for g in grads)))
+
+
+def clip(grads, limit):
+    total = norm(grads)
+    if not np.isfinite(total) or not np.isfinite(limit) or limit <= 0:
+        raise ValueError('finite gradients and positive finite limit required')
+    factor = 1. if total == 0 else min(1., limit / total)
+    return [g * factor for g in grads], total
+
+
+grads = [np.array([3., 4.]), np.array([[0., 12.]])]
+clipped, before = clip(grads, 5.)
+assert before == 13.
+assert np.isclose(norm(clipped), 5.)
+for original, result in zip(grads, clipped):
+    np.testing.assert_allclose(result, original * (5. / 13.))
+assert norm(grads) == 13.  # This worksheet returns copies.
+per_tensor = [clip([g], 5.)[0][0] for g in grads]
+assert np.isclose(norm(per_tensor), np.sqrt(50.)) and norm(per_tensor) > 5.
+zeros, zero_norm = clip([np.zeros((2, 2))], 5.)
+assert zero_norm == 0 and not np.any(zeros[0])
+
+params = [np.zeros_like(g) for g in grads]
+SGD().step(params, clipped, lr=0.1)
+assert np.isclose(norm(params), 0.5)  # From zero, displacement = lr * clipped norm.
+print('raw / global / per-tensor norms:', before, round(norm(clipped), 6),
+      round(norm(per_tensor), 6))
+print('SGD displacement norm:', round(norm(params), 6))
+```
+
+**Submit:** explain why clipping the two tensors separately changes their relative
+contributions and still violates a global limit of 5. Contrast norm clipping with
+clamping every scalar gradient to an interval. The zero-gradient control avoids division
+by zero; nonfinite gradients require an explicit decision, not silent acceptance.
+This finite toy calculation is not an overflow-resistant or distributed implementation.
+
+For the lab's plain SGD without momentum or decay, the update norm is learning rate
+times clipped gradient norm. An adaptive optimizer's transformed update, momentum or
+weight decay need not obey that same bound. Clipping also does not prove convergence
+or replace a reasonable learning rate; retain task 5's actual diverging-run comparison.
+
+Primary comparison: [PyTorch 2.9 clip_grad_norm_ documentation](https://docs.pytorch.org/docs/2.9/generated/torch.nn.utils.clip_grad_norm_.html),
+checked 2026-12-21, defines a total norm over all supplied parameter gradients.
+This original NumPy fixture uses the exact mathematical factor and returns copies;
+it does not reproduce PyTorch's in-place numerical details or qualify a torch version.
+
 ## Tasks
 
 1. On `quadratic(100)`, sweep the momentum β from 0 to 0.99 at each one's best learning rate. Plot steps to
