@@ -18,6 +18,77 @@ python3 experiments.py explore
 
 4. Use an assistant to suggest a changed state rule and an independent test. Freeze the ownership property; compare both policies without editing the acceptance criterion.
 
+## Worked depth ledger: a missing witness is not a passing policy
+
+`depth` counts **actions from the initial state**, not states visited. At depth zero
+the initial `('new', True)` is still visited and checked. A state reached at the bound
+is checked for the ownership violation before the search stops expanding it.
+Thus a two-action witness can be detected at depth two, but not at depth one.
+
+| Bound | Safe policy: visited states | Unsafe policy: visited states | Unsafe witness |
+| --- | --- | --- | --- |
+| 0 | 1 | 1 | None within bound |
+| 1 | 2 | 2 | None within bound |
+| 2 | 4 | 5 | `submit → release` |
+| 3 | 5 | 5 | `submit → release` |
+| 6 | 5 | 5 | `submit → release` |
+
+Run from `labs/` with assertions enabled. These exact counts derive from the
+unchanged `experiments.explore` transition rules and first-witness return:
+
+```python
+from experiments import explore
+
+for depth, safe_count, unsafe_count in ((0, 1, 1), (1, 2, 2),
+                                       (2, 4, 5), (3, 5, 5), (6, 5, 5)):
+    safe = explore(unsafe=False, depth=depth)
+    unsafe = explore(unsafe=True, depth=depth)
+    assert safe['states'] == safe_count and safe['counterexample'] is None
+    assert unsafe['states'] == unsafe_count
+    expected = None if depth < 2 else ['submit', 'release']
+    assert unsafe['counterexample'] == expected
+    print(depth, safe['states'], unsafe['states'], unsafe['counterexample'])
+
+for bad_depth in (-1, True, 21):
+    try:
+        explore(depth=bad_depth)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('invalid depth was accepted')
+print('invalid-depth controls: rejected')
+```
+
+Trace the unsafe bound-two run by hand. Starting from `('new', True)`, `submit`
+reaches `('queued', True)`. That state's choices enqueue `start`, `cancel`, then
+`release`. The FIFO search visits `('inflight', True)` and `('done', True)` before
+`('queued', False)`, where outstanding ownership with a dead buffer violates the
+fixed property. The initial state and this violating state are both in the count
+of five. Returning the first witness stops the search; five is not the total
+unsafe reachable-state count.
+
+The safe run also reports five at bound three, but its fifth distinct state is
+`('done', False)`, reached by `submit → cancel → release`. The safe state set is
+`new/live`, `queued/live`, `inflight/live`, `done/live`, `done/dead`. Equal state
+counts do not imply equal states or equal safety. `submit → start → complete`
+also reaches `done/live`; the `seen` set counts that state once, rather than
+counting both paths. The state representation must retain everything that changes
+future enabled actions or the property; this two-field abstraction cannot justify
+merging real driver states with different callback, generation or DMA ownership.
+
+**Submit:** annotate where `seen`, the invariant check and the depth cutoff occur.
+Explain why breadth-first exploration returns a shortest-action witness here, and
+why its length differs from the visited-state count. Classify unsafe depth one
+as “no witness within this bound”, retaining depth two as the bug-detection control.
+Explain why the safe count saturates in this fixed graph, then name one real
+behavior absent from the graph. Do not infer hardware safety from saturation.
+
+Primary API reading: [Python 3.12 deque](https://docs.python.org/3.12/library/collections.html#collections.deque),
+checked 2026-12-22: appending on the right and removing on the left supplies the
+FIFO order used here. State counts, action rules and early termination come from
+the course's own implementation. This is a CPU abstract-state exercise, not a
+SPIN/TLC run, weak-memory model, real-device experiment or physical qualification.
+
 ## Expected evidence and deliverable
 
 Deliver states/depth, the counterexample, a legal passing control and an explanation of missing weak-memory/concurrency behavior. This is not an external formal-tool proof.
