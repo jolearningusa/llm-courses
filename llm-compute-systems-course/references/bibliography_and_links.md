@@ -308,3 +308,7 @@ latency measurement is claimed.
 ## L6 int4 group/byte worksheet — checked 2026-12-19
 
 - [Python 3.12 struct: byte order, size and alignment](https://docs.python.org/3.12/library/struct.html#byte-order-size-and-alignment), versioned documentation, little-endian standard sizes and the four-byte float format. L6's exact nibble order, continuous packing across quantization groups and excluded storage costs derive from the unchanged course-owned `precision_lab.py`; this original CPU fixture is not a vendor-format, kernel, throughput or model-quality validation.
+
+## L3 softmax shift controls — checked 2026-12-22
+
+- [SciPy 1.18.0 softmax Notes](https://docs.scipy.org/doc/scipy-1.18.0/reference/generated/scipy.special.softmax.html#notes), versioned official documentation: shifting to avoid overflow. The original L3 positive/negative-logit and scale-change controls execute the unchanged standard-library `reductions.softmax`, not SciPy or a device kernel. Exact-arithmetic shift invariance does not guarantee every floating-point probability's relative accuracy; no performance or runtime qualification is claimed.
