@@ -27,6 +27,74 @@ In `nanoos/tools.py`:
    raised. A result longer than `max_chars` is cut, and the full text is saved under `.tool_outputs/` with a
    pointer the model can follow with `read_file`.
 
+### Worked argument checks: the provided helper has a limited contract
+
+Before implementing `ToolRegistry.call`, run the supplied `type_ok` directly.
+A Python boolean can satisfy `isinstance(value, int)`, yet this helper deliberately
+excludes booleans from both integer and number arguments. It also checks every
+array item, so a single boolean in an integer array rejects that whole value.
+An empty array passes the item-type check; an item type alone does not require
+at least one element.
+
+Run from `labs/kit/` with Python 3.10+ and assertions enabled; this needs no model,
+network, sandbox backend or completed student TODO:
+
+```python
+from nanoos.tools import type_ok
+
+integer = {'type': 'integer'}
+number = {'type': 'number'}
+integers = {'type': 'array', 'items': integer}
+cases = [
+    ('integer value', 1, integer, True),
+    ('boolean is not an integer', True, integer, False),
+    ('integral float in this helper', 1.0, integer, False),
+    ('integer is a number', 1, number, True),
+    ('boolean is not a number', False, number, False),
+    ('numeric string', '1', integer, False),
+    ('all integer items', [1, 2], integers, True),
+    ('one boolean item', [1, True], integers, False),
+    ('empty array', [], integers, True),
+    ('unsupported minimum keyword', 0, {'type': 'integer', 'minimum': 1}, True),
+]
+for label, value, schema, expected in cases:
+    actual = type_ok(value, schema)
+    assert actual is expected, (label, value, actual)
+    print(label + ':', actual)
+
+# Python's subclass test alone would admit the boolean control.
+assert isinstance(True, int)
+print('provided-helper controls:', len(cases))
+```
+
+The numeric and constraint boundary cases need careful interpretation. `type_ok(1.0, integer)`
+is false because the course helper requires a Python `int`. General JSON Schema
+accepts an integral numeric value such as `1.0` as an integer. Do not report this
+helper as a conforming general JSON Schema validator or silently change the lab's
+existing contract to match another validator.
+
+Likewise, adding `minimum: 1` to a schema does not implement a lower-bound check:
+this helper reads only its supported type/items/enum fields, so the zero example
+passes. The current schema-generation task does not emit `minimum`. A future
+extension must implement and test the constraint before claiming to enforce it.
+Item types also do not supply array-length requirements. Type checking is one
+layer; it does not establish domain validity, permission or safe execution.
+
+**Submit:** explain the boolean exclusion, recursive item check and empty-array
+result using the existing helper source. Distinguish a JSON value's numeric meaning
+from Python's runtime representation. In the registry TODO, use the declared helper
+contract and keep unknown/missing argument checks and actionable errors separate;
+do not bypass validation because a schema was shown to the model. Preserve all
+existing tests and the student schema/registry/sandbox TODOs.
+
+Primary readings checked 2026-12-23: JSON Schema's official
+[numeric types](https://json-schema.org/understanding-json-schema/reference/numeric),
+[booleans](https://json-schema.org/understanding-json-schema/reference/boolean) and
+[array items](https://json-schema.org/understanding-json-schema/reference/array#items)
+explain the comparison standard. These are rolling documentation pages, not a
+claim of a new protocol version or a tested external validator. The observed
+results above belong only to the unchanged course helper.
+
 In `nanoos/sandbox.py`:
 
 3. **`Sandbox.run`.** Run one command with a timeout, a clean environment and resource limits. A timeout kills

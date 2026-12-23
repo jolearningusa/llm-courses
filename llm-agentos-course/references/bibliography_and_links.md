@@ -427,3 +427,7 @@ side-effect concurrency guarantee or latency improvement is claimed.
 ## L13 pass@k/pass^k denominators — checked 2026-12-20
 
 - Yao et al., [τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains, v1 §3](https://arxiv.org/html/2406.12045v1#S3), arXiv:2406.12045v1, 2024-06-17: at-least-one versus all-success probabilities, per-task combinatorial estimates and averaging over tasks. L13 enumerates original synthetic subsets and checks the existing `run_suite.py` helpers; no τ-bench model/user-simulator experiment or deployed reliability is reproduced.
+
+## Lab 7 tool-type boundaries — checked 2026-12-23
+
+- Official JSON Schema [numeric types](https://json-schema.org/understanding-json-schema/reference/numeric), [boolean](https://json-schema.org/understanding-json-schema/reference/boolean) and [array items](https://json-schema.org/understanding-json-schema/reference/array#items), rolling documentation. The original worksheet contrasts general integral-number semantics with the course helper's stricter Python-int check and demonstrates bool rejection, recursive array checking and unsupported constraints. Execution uses only the unchanged `nanoos.tools.type_ok`; no external validator, registry TODO, sandbox backend or live harness is qualified.
