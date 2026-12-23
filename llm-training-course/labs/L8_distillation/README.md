@@ -58,6 +58,73 @@ gradient is zero. Mode seeking is a tendency of the objective near a mode, not a
 The forward-KL σ (3.2) is a little above the mixture's 3.05 because the student is normalized on a grid
 cut at ±8.
 
+## Worked loss reading: a perfect soft-target match still has positive loss
+
+Let `p = softmax(v/T)` be the frozen teacher distribution and `q = softmax(z/T)`
+the student. `soft_ce` returns cross-entropy `CE(p,q) = -sum(p*log(q))`, not KL.
+For fixed teacher and temperature, `CE(p,q) = H(p) + KL(p||q)`. The teacher entropy
+is constant with respect to student logits, so CE and forward KL have the same
+student gradient and minimizer. Their values differ: when `q = p`, KL and the
+gradient are zero, while CE equals the teacher's generally positive entropy.
+
+| Quantity at a matched student | Value |
+| --- | --- |
+| `soft_ce(v, v, T)` | `H(softmax(v/T))` |
+| `soft_ce_grad(v, v, T)` | Zero vector |
+| Soft-only `kd_loss(..., alpha=1)` | `T² * H(softmax(v/T))` |
+
+Run from this lab directory with NumPy and assertions enabled:
+
+```python
+import numpy as np
+from kd import softmax, soft_ce, soft_ce_grad, kd_loss
+
+v = np.log(np.array([0.6, 0.3, 0.1]))  # Frozen teacher logits.
+perturbed = v + np.array([0.2, -0.1, 0.0])
+print('T case CE H KL gradient_norm')
+for T in (1.0, 4.0):
+    p = softmax(v, T)
+    entropy = -np.sum(p * np.log(p))
+    for name, z in (('match', v.copy()), ('perturbed', perturbed)):
+        q = softmax(z, T)
+        ce = soft_ce(z, v, T)
+        kl = np.sum(p * np.log(p / q))
+        grad = soft_ce_grad(z, v, T)
+        np.testing.assert_allclose(ce - entropy, kl, atol=1e-12)
+        np.testing.assert_allclose(kd_loss(z, v, label=0, T=T, alpha=1.0),
+                                   T * T * ce, atol=1e-12)
+        if name == 'match':
+            assert ce > 0
+            np.testing.assert_allclose(grad, 0, atol=1e-12)
+            np.testing.assert_allclose(kl, 0, atol=1e-12)
+        else:
+            assert kl > 0 and np.linalg.norm(grad) > 0
+        print(T, name, *(round(float(x), 6) for x in
+                         (ce, entropy, kl, np.linalg.norm(grad))))
+
+# A perfect match at T=4 can have higher raw CE than a mismatch at T=1.
+assert soft_ce(v, v, 4.0) > soft_ce(perturbed, v, 1.0)
+print('cross-temperature raw-CE comparison reverses match quality: True')
+```
+
+The last assertion compares **different objectives**, because changing T changes
+the teacher targets and their entropy. Raw CE values across temperatures cannot
+rank how closely the student matches its corresponding targets. Report T and
+which quantity you measured; inspect the matched-temperature KL or probability
+error for this diagnostic. Such a match does not establish held-out task quality.
+
+**Submit:** expand `sum(p*log(p/q))` to derive the entropy offset. Explain why
+subtracting H(p) changes the reported value but not the student gradient when the
+teacher and T are fixed. Explain why the mixed objective with `alpha < 1` need
+not be minimized by matching the teacher: the hard-label term still contributes.
+The `T²` multiplier rescales the soft term and its gradient; it does not remove
+its entropy offset. Keep the perturbed student as a nonzero-error control.
+
+Primary reading: [SciPy 1.18.0 entropy Notes](https://docs.scipy.org/doc/scipy-1.18.0/reference/generated/scipy.stats.entropy.html#notes),
+checked 2026-12-23, defines entropy, relative entropy and their cross-entropy
+relation. The worksheet calls the unchanged NumPy lab helpers, not SciPy; no new
+classifier training, package qualification or model-quality result is claimed.
+
 ## Tasks
 
 1. Train a small classifier (for example on scikit-learn's digits) as a teacher, then a smaller student
