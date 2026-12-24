@@ -159,3 +159,7 @@ probability. No new classifier result or arbitrary-input/dtype qualification is 
 ## L1 reused/broadcast gradient worksheet — checked 2026-12-18
 
 - [Stanford CS231n: Backpropagation, Intuitions](https://cs231n.github.io/optimization-2/), rolling course notes, gradient accumulation at forks and vectorized operations. L1's fixed three-row example derives separate graph-edge accumulation and broadcast-axis summation, then contrasts sum and element-mean objectives against the unchanged NumPy engine. These are arithmetic controls, not trained-model or framework-wide qualification.
+
+## Global gradient norm worksheet — checked 2026-12-21
+
+- [PyTorch 2.9 clip_grad_norm_](https://docs.pytorch.org/docs/2.9/generated/torch.nn.utils.clip_grad_norm_.html), versioned documentation: total gradient norm over supplied parameters. L2's original NumPy example distinguishes global from per-tensor clipping, includes zero/nonfinite handling and checks a plain-SGD displacement. It returns copies and uses exact mathematical rescaling, not a bitwise reproduction of PyTorch's in-place operation. No dependency qualification or convergence claim follows.

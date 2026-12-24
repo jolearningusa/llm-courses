@@ -114,6 +114,10 @@ ml101-neural-networks-course/
 │   └── README.md                    # Lab index
 ├── references/
 │   ├── reviews/                     # Dated before/after teaching reviews
+│   │   ├── 2026-12-21-global-gradient-norm/
+│   │   │   ├── README.md
+│   │   │   ├── before.png
+│   │   │   └── after.png
 │   │   ├── 2026-12-18-broadcast-gradient/
 │   │   │   ├── README.md
 │   │   │   ├── before.png
