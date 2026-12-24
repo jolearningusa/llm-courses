@@ -76,3 +76,7 @@ status mapping. No logs are authenticated and no hardware or Twister run is clai
 
 - [Python 3.12 struct byte order/size/alignment](https://docs.python.org/3.12/library/struct.html#byte-order-size-and-alignment): explicit little-endian standard field widths underpin the existing course packet format.
 - [Linux Dynamic DMA mapping guide: CPU and DMA addresses](https://docs.kernel.org/core-api/dma-api-howto.html#cpu-and-dma-addresses), rolling upstream documentation: virtual, physical and bus addresses are distinct concepts; a course buffer handle is none of these. The L0 deep-snapshot/reuse fixture checks only the unchanged `virtual_accelerator.py` submission contract, not physical DMA, driver safety or vendor ABI compatibility.
+
+## L5 exploration-depth ledger — checked 2026-12-22
+
+- [Python 3.12 collections.deque](https://docs.python.org/3.12/library/collections.html#collections.deque), versioned official documentation: right append and left removal underpin the FIFO queue in `experiments.explore`. The original worksheet's exact depth/count/witness ledger derives from that unchanged course source; state deduplication and first-witness termination do not count paths or certify real driver behavior. No external formal tool, weak-memory model, device execution or physical qualification is claimed.
