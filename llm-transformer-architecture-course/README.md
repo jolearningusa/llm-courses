@@ -172,6 +172,10 @@ llm-transformer-architecture-course/
 │   └── README.md                    # Lab index
 ├── references/
 │   ├── reviews/                     # Dated before/after teaching reviews
+│   │   ├── 2026-12-21-source-target-causality/
+│   │   │   ├── README.md
+│   │   │   ├── before.png
+│   │   │   └── after.png
 │   │   ├── 2026-12-18-moe-capacity-slots/
 │   │   │   ├── README.md
 │   │   │   ├── before.png
