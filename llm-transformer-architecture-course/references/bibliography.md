@@ -203,3 +203,7 @@ learned context-quality result is claimed.
 ## L1 source/target causality controls — checked 2026-12-21
 
 - Vaswani et al., [Attention Is All You Need, v7 §§3.1 and 3.2.3](https://arxiv.org/html/1706.03762v7#S3.SS2.SSS3), arXiv:1706.03762v7, 2023-08-02 revision: masked target self-attention and full encoder-output access are distinct data-dependence contracts. L1's original fixed-token perturbation worksheet uses the unchanged random pre-LN NumPy model; it does not reproduce the paper's trained post-LN architecture/quality or implement a streaming-source policy. Decoder input/label shifting is a separate training responsibility.
+
+## L8 CLIP pair alignment — checked 2026-12-24
+
+- Radford et al., [Learning Transferable Visual Models From Natural Language Supervision, v1 §2.3 and Figure 3](https://arxiv.org/html/2103.00020v1#S2.SS3), arXiv:2103.00020v1, 2021-02-26: matched batch pairs and symmetric cross-entropy. The original worksheet uses three orthogonal embeddings to contrast joint versus text-only shuffling and explicitly remapped positive indices. The unchanged lab helpers retain diagonal targets; no trained CLIP, multi-positive labeling or quality benchmark is claimed.
