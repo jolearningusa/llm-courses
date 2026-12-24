@@ -163,3 +163,7 @@ probability. No new classifier result or arbitrary-input/dtype qualification is 
 ## Global gradient norm worksheet — checked 2026-12-21
 
 - [PyTorch 2.9 clip_grad_norm_](https://docs.pytorch.org/docs/2.9/generated/torch.nn.utils.clip_grad_norm_.html), versioned documentation: total gradient norm over supplied parameters. L2's original NumPy example distinguishes global from per-tensor clipping, includes zero/nonfinite handling and checks a plain-SGD displacement. It returns copies and uses exact mathematical rescaling, not a bitwise reproduction of PyTorch's in-place operation. No dependency qualification or convergence claim follows.
+
+## L4 max-pooling tie worksheet — checked 2026-12-24
+
+- [PyTorch 2.9 torch.amax Notes](https://docs.pytorch.org/docs/2.9/generated/torch.amax.html), versioned official documentation: equal sharing at tied extrema differs from an indexed max convention. The original NumPy worksheet derives tied central-coordinate differences and contrasts them with the unchanged course MaxPool2d's equal-split subgradient and a smooth unique-maximum control. No PyTorch pooling equivalence, new model training or runtime qualification is claimed.
