@@ -357,6 +357,10 @@ llm-training-course/
 │   └── README.md                    # Lab index
 ├── references/
 │   ├── reviews/
+│   │   ├── 2026-12-23-distillation-entropy/
+│   │   │   ├── README.md
+│   │   │   ├── before.png
+│   │   │   └── after.png
 │   │   ├── 2026-12-20-normalized-dedup/
 │   │   │   ├── README.md
 │   │   │   ├── before.png

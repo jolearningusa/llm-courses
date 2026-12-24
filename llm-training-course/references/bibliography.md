@@ -236,3 +236,7 @@ language-model training or new preference-quality result is claimed.
 ## Normalized exact deduplication contract — checked 2026-12-20
 
 - [CCNet text normalization source](https://github.com/facebookresearch/cc_net/blob/242e10d1d694031c82817f895e56e27a02618803/cc_net/text_normalizer.py#L169), commit `242e10d1d694031c82817f895e56e27a02618803`, `normalize_for_dedup`: lowercase and digit replacement are source comparisons. Punctuation/control-character/spacing behavior is not identical to L2's smaller ASCII-punctuation/whitespace normalizer. The source was read at the immutable ref through GitHub's API after the web reader failed. L2's numeric-claim and first-representative examples are original synthetic controls against unchanged course code, not a corpus-quality result.
+
+## L8 distillation entropy offset — checked 2026-12-23
+
+- [SciPy 1.18.0 entropy Notes](https://docs.scipy.org/doc/scipy-1.18.0/reference/generated/scipy.stats.entropy.html#notes), official versioned documentation: entropy/relative entropy definitions and CE = H + KL. The original L8 worksheet evaluates matched and perturbed three-class distributions using the unchanged NumPy `kd.py` helpers; teacher entropy is constant only for a fixed teacher and temperature when differentiating with respect to student logits. No SciPy run, new training result or runtime qualification is claimed.
