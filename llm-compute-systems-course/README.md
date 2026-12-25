@@ -353,6 +353,10 @@ llm-compute-systems-course/
 │   └── optimization-engine.svg
 ├── references/
 │   ├── reviews/
+│   │   ├── 2026-12-25-ring-byte-ledger/
+│   │   │   ├── README.md
+│   │   │   ├── before.png
+│   │   │   └── after.png
 │   │   ├── 2026-12-22-softmax-shift/
 │   │   │   ├── README.md
 │   │   │   ├── before.png
