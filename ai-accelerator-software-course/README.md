@@ -93,6 +93,10 @@ ai-accelerator-software-course/
 │   └── virtual_accelerator.py
 ├── references/
 │   ├── reviews/
+│   │   ├── 2026-12-25-fault-outcome-ledger/
+│   │   │   ├── README.md
+│   │   │   ├── before.png
+│   │   │   └── after.png
 │   │   ├── 2026-12-22-exploration-depth/
 │   │   │   ├── README.md
 │   │   │   ├── before.png

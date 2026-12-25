@@ -80,3 +80,7 @@ status mapping. No logs are authenticated and no hardware or Twister run is clai
 ## L5 exploration-depth ledger — checked 2026-12-22
 
 - [Python 3.12 collections.deque](https://docs.python.org/3.12/library/collections.html#collections.deque), versioned official documentation: right append and left removal underpin the FIFO queue in `experiments.explore`. The original worksheet's exact depth/count/witness ledger derives from that unchanged course source; state deduplication and first-witness termination do not count paths or certify real driver behavior. No external formal tool, weak-memory model, device execution or physical qualification is claimed.
+
+## L4 command/device fault outcomes — checked 2026-12-25
+
+- [Linux DMA Engine API Guide, Further APIs](https://docs.kernel.org/driver-api/dmaengine/client.html#further-apis), rolling official documentation: asynchronous termination requires synchronization before freeing DMA/callback resources. This is a physical-lifetime comparison, not the source of the simulator's specific error/reset policy. The original CPU worksheet's nonzero sentinel, error-completion/reap and hang/reset controls derive from unchanged `virtual_accelerator.py`, whose reset assumes successful quiescence. No physical fault injection, driver, firmware or Metal qualification is added.
