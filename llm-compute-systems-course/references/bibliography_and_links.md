@@ -312,3 +312,7 @@ latency measurement is claimed.
 ## L3 softmax shift controls — checked 2026-12-22
 
 - [SciPy 1.18.0 softmax Notes](https://docs.scipy.org/doc/scipy-1.18.0/reference/generated/scipy.special.softmax.html#notes), versioned official documentation: shifting to avoid overflow. The original L3 positive/negative-logit and scale-change controls execute the unchanged standard-library `reductions.softmax`, not SciPy or a device kernel. Exact-arithmetic shift invariance does not guarantee every floating-point probability's relative accuracy; no performance or runtime qualification is claimed.
+
+## L12 ring byte/time ledger — checked 2026-12-25
+
+- [NVIDIA nccl-tests performance guide, AllReduce](https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md#allreduce), rolling official source: algorithm bandwidth S/t and allreduce bus-bandwidth normalization 2(p−1)/p. The original standard-library worksheet decomposes unchanged `ring_seconds` assumptions into per-rank directional traffic and latency, with an equal-term crossover. It does not run NCCL, Gloo, RCCL or GPU collectives, qualify their configuration, or measure physical throughput.
