@@ -42,6 +42,78 @@ embeddings keep the [class] row and the grid corners; that the loss is ln N when
 and near 0 for perfect pairing at CLIP's maximum scale of 100; that it is symmetric; that the gradient matches
 finite differences; and that toy training learns the pairing.
 
+## Worked pairing check: the diagonal is a target convention
+
+`clip_loss` treats row i of each embedding array as a matched pair. Its diagonal
+is supervised as positive in both image-to-text and text-to-image cross-entropy.
+This assumes the input rows are aligned; it does not discover the dataset's pair
+identities. Shuffling both arrays by the **same** permutation preserves the loss.
+Shuffling texts alone while retaining diagonal targets changes the labels.
+
+Use three orthogonal unit embeddings and scale 2. The aligned logits are `2*I`.
+Each correct logit is 2 and both alternatives are 0, giving loss
+`log(exp(2)+2)-2`, about 0.239545. A text-only permutation with no fixed points
+moves every true match off the diagonal: the unchanged helper's target logits
+are now zero, so its loss rises by exactly 2 in this fixture.
+
+| Input order | Diagonal still identifies true pairs? | Symmetric loss (rounded) |
+| --- | --- | --- |
+| Images and texts aligned | Yes | 0.239545 |
+| Texts alone reordered `[1,2,0]` | No | 2.239545 |
+| Both reordered `[1,2,0]` | Yes | 0.239545 |
+
+Run from the lab directory with NumPy and assertions enabled:
+
+```python
+import numpy as np
+from vit_clip import clip_loss, log_softmax, retrieval_accuracy
+
+images = np.eye(3, dtype=np.float64)
+texts = images.copy()
+permutation = np.array([1, 2, 0])  # No fixed points.
+scale = 2.0
+aligned, logits = clip_loss(images, texts, scale=scale)
+text_only, wrong_logits = clip_loss(images, texts[permutation], scale=scale)
+both, _ = clip_loss(images[permutation], texts[permutation], scale=scale)
+expected = np.log(np.exp(scale) + 2) - scale
+np.testing.assert_allclose(logits, scale * np.eye(3), atol=1e-12)
+np.testing.assert_allclose([aligned, both], expected, atol=1e-12)
+np.testing.assert_allclose(text_only, expected + scale, atol=1e-12)
+assert retrieval_accuracy(images, texts) == 1.0
+assert retrieval_accuracy(images, texts[permutation]) == 0.0
+
+# If order changes, the correct positive indices must move with the pairs.
+# For image row i, its original caption now sits at inverse_permutation[i].
+inverse_permutation = np.argsort(permutation)
+row_ce = -log_softmax(wrong_logits, axis=1)[np.arange(3), inverse_permutation].mean()
+# For caption column j, its matching original image is permutation[j].
+column_ce = -log_softmax(wrong_logits, axis=0)[permutation, np.arange(3)].mean()
+np.testing.assert_allclose((row_ce + column_ce) / 2, aligned, atol=1e-12)
+print('aligned / text-only shuffle / joint shuffle:',
+      [round(float(x), 6) for x in (aligned, text_only, both)])
+print('explicit remapped-target loss:', round(float((row_ce + column_ce) / 2), 6))
+```
+
+The remapped calculation shows that the embeddings and similarity values need
+not become worse when texts change order: the positive indices moved. It is an
+explicit worksheet calculation; the supplied `clip_loss` and `retrieval_accuracy`
+APIs still assume aligned rows and do not accept arbitrary pair labels. Restore
+alignment before using those helpers. The zero retrieval score under a text-only
+shuffle reflects their diagonal-index convention, not lost semantic information.
+
+**Submit:** derive the row and column target indices for this permutation, then
+repeat with a permutation that leaves one pair fixed. Explain why preserving only
+array shapes or the set of embeddings cannot detect broken pair alignment. In a
+real data loader, carry a stable pair identity through shuffling and filtering;
+verify alignment before interpreting a contrastive loss or retrieval change.
+Multiple valid captions/duplicate semantics need an explicit multi-positive policy;
+this toy diagonal objective does not solve that labeling problem.
+
+Primary reading checked 2026-12-24: [CLIP v1, §2.3 and Figure 3](https://arxiv.org/html/2103.00020v1#S2.SS3),
+2021-02-26 revision, batch pair construction and symmetric cross-entropy. This is
+an original CPU array-order fixture using unchanged NumPy helpers, not a CLIP
+checkpoint evaluation, training reproduction or new retrieval-quality result.
+
 ## Tasks
 
 1. Change the patch size in `PatchEmbed` from 4 to 2 on a 16 × 16 image. How do the token count and the
