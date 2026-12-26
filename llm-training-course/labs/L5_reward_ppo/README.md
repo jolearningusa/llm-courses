@@ -59,6 +59,73 @@ reference policy: proxy -0.078, gold -0.561
 The reward model is linear and the gold reward is not: it is right near the reference policy, where the
 data is, and keeps rising in the liked direction where there is none. The policy follows it there.
 
+## Worked clipping directions: keep the minimum for both advantage signs
+
+`clipped_objective` is a surrogate to **maximize**. For one sample it returns
+`min(rho*A, clamp(rho, 0.8, 1.2)*A)` when epsilon is 0.2. It does not simply
+replace rho by its clamped value. Which branch is selected depends on the sign
+of the fixed advantage A:
+
+| A | rho | Selected objective | Derivative with respect to new log-probability |
+| --- | --- | --- | --- |
+| +1 | 0.5 | 0.5 | 0.5 |
+| +1 | 1.0 | 1.0 | 1.0 |
+| +1 | 1.5 | 1.2 | 0 |
+| −1 | 0.5 | −0.8 | 0 |
+| −1 | 1.0 | −1.0 | −1.0 |
+| −1 | 1.5 | −1.5 | −1.5 |
+
+For A>0, increasing action probability is favored, so improvement beyond the
+upper clip stops increasing this term. For A<0, decreasing probability is favored,
+so improvement below the lower clip stops increasing it. A move in the harmful
+direction retains the unclipped penalty, even outside the interval. The clamp
+in this expression does not project the policy's actual probabilities into a box.
+
+Run from the lab directory with PyTorch and assertions enabled:
+
+```python
+import math
+import torch
+from ppo import clipped_objective
+
+# A selected action with old probability 0.2; all new probabilities are valid.
+old = torch.tensor([math.log(0.2)], dtype=torch.float64)
+cases = [(1., 0.5, 0.5, 0.5), (1., 1., 1., 1.), (1., 1.5, 1.2, 0.),
+         (-1., 0.5, -0.8, 0.), (-1., 1., -1., -1.), (-1., 1.5, -1.5, -1.5)]
+print('advantage ratio objective d_objective/d_logp_new')
+for advantage, ratio, expected_value, expected_grad in cases:
+    new = torch.tensor([math.log(0.2 * ratio)], dtype=torch.float64, requires_grad=True)
+    adv = torch.tensor([advantage], dtype=torch.float64)  # Fixed, like old.
+    objective = clipped_objective(new, old, adv, eps=0.2)
+    objective.backward()
+    assert math.isclose(objective.item(), expected_value, abs_tol=1e-12)
+    assert math.isclose(new.grad.item(), expected_grad, abs_tol=1e-12)
+    print(advantage, ratio, round(objective.item(), 6), round(new.grad.item(), 6))
+
+# Wrong simplification: always clamp, discarding the minimum.
+wrong = min(max(1.5, 0.8), 1.2) * -1
+assert math.isclose(wrong, -1.2) and not math.isclose(wrong, cases[-1][2])
+print('always-clamp counterexample:', wrong, 'instead of', cases[-1][2])
+```
+
+On an active unclipped branch, `d(rho*A)/d(logp_new) = rho*A`; on a selected
+constant branch it is zero. The fixture uses one sample per call, so no extra
+batch-mean factor appears. A batch of N terms introduces 1/N. These points avoid
+the nondifferentiable clip boundaries; they do not specify a boundary subgradient.
+
+**Submit:** explain why always clamping gives the wrong negative-advantage value
+in the final control. Repeat the harmful-direction argument for positive A at
+rho=0.5. Negate the objective to form a minimized loss and state how the derivative
+signs change. A zero derivative for one clipped sample does not freeze the policy:
+other samples, shared parameters, regularizers and optimizer state can still move
+it. Keep KL measurement and update controls separate; clipping is not a hard KL
+constraint or a guarantee that every ratio stays in the interval.
+
+Primary reading checked 2026-12-26: [PPO v2, §3, Eq. 7 and Figure 1](https://arxiv.org/pdf/1707.06347v2#page=3),
+2017-08-28 revision. This original CPU scalar/autograd exercise calls the unchanged
+lab helper; it adds no RL training result, reward-quality comparison or framework
+qualification. Historical reference runs remain intact.
+
 ## Tasks
 
 1. Plot the gold reward against √KL for many values of β. Fit Gao et al.'s best-of-n form d(α − βd) and
