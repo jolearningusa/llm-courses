@@ -240,3 +240,7 @@ language-model training or new preference-quality result is claimed.
 ## L8 distillation entropy offset — checked 2026-12-23
 
 - [SciPy 1.18.0 entropy Notes](https://docs.scipy.org/doc/scipy-1.18.0/reference/generated/scipy.stats.entropy.html#notes), official versioned documentation: entropy/relative entropy definitions and CE = H + KL. The original L8 worksheet evaluates matched and perturbed three-class distributions using the unchanged NumPy `kd.py` helpers; teacher entropy is constant only for a fixed teacher and temperature when differentiating with respect to student logits. No SciPy run, new training result or runtime qualification is claimed.
+
+## L5 PPO clipping directions — checked 2026-12-26
+
+- Schulman et al., [Proximal Policy Optimization Algorithms, v2 §3 Eq. 7 / Figure 1](https://arxiv.org/pdf/1707.06347v2#page=3), arXiv:1707.06347v2, 2017-08-28. The original worksheet checks both advantage signs and harmful/favored ratio directions against unchanged `clipped_objective`, with float64 autograd away from clip boundaries. It does not establish a hard ratio/KL constraint, new RL performance or additional PyTorch qualification.
