@@ -269,6 +269,10 @@ llm-agentos-course/
 │       └── sample_lesson_entry.jsonl          # Course schema for an evidence-backed lesson record
 └── references/
     ├── reviews/
+    │   ├── 2026-12-26-cached-input-cost/
+    │   │   ├── README.md
+    │   │   ├── before.png
+    │   │   └── after.png
     │   ├── 2026-12-23-tool-type-boundaries/
     │   │   ├── README.md
     │   │   ├── before.png

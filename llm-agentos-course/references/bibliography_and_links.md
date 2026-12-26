@@ -431,3 +431,7 @@ side-effect concurrency guarantee or latency improvement is claimed.
 ## Lab 7 tool-type boundaries — checked 2026-12-23
 
 - Official JSON Schema [numeric types](https://json-schema.org/understanding-json-schema/reference/numeric), [boolean](https://json-schema.org/understanding-json-schema/reference/boolean) and [array items](https://json-schema.org/understanding-json-schema/reference/array#items), rolling documentation. The original worksheet contrasts general integral-number semantics with the course helper's stricter Python-int check and demonstrates bool rejection, recursive array checking and unsupported constraints. Execution uses only the unchanged `nanoos.tools.type_ok`; no external validator, registry TODO, sandbox backend or live harness is qualified.
+
+## Lab 0 cached-input cost accounting — checked 2026-12-26
+
+- [OpenAI prompt caching, usage and cost guidance](https://developers.openai.com/api/docs/guides/prompt-caching), rolling official documentation: cached usage and additional cache-write accounting categories. The original worksheet tests the unchanged kit's Chat Completions-shaped adapter and three-rate estimator with hypothetical prices, then reconciles one offline demo CSV row. It does not quote current provider prices, establish actual cache hits, capture all billing categories or qualify new API behavior. Student TODOs and deferred audit results remain unchanged.
