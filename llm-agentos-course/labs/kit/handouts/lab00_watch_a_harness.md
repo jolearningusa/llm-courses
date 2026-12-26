@@ -80,6 +80,94 @@ Open `nanoos/trace.py` and finish the three TODOs:
 Hand in one page from [`report_template.md`](../report_template.md) plus the labeled trace (a table or an
 annotated excerpt).
 
+### Worked cost ledger: cached input is part of total input
+
+The kit's `Usage.cached_input_tokens` is a subset of `input_tokens`, not an
+additional input count. `run_suite.py` estimates cost as
+`((input-cached)*price_in + cached*price_cached + output*price_out) / 1e6`.
+The three CLI prices are USD **per million tokens** and default to zero. A zero
+cost column with default rates is not evidence that a live run was free.
+
+Use a constructed record with 2,048 input tokens, 1,536 of them cached, and 128
+output tokens. At hypothetical rates 2 / 0.5 / 4 USD per million:
+
+| Disjoint token category | Count | Hypothetical rate | Estimated USD |
+| --- | --- | --- | --- |
+| Uncached input | 512 | 2 | 0.001024 |
+| Cached input | 1,536 | 0.5 | 0.000768 |
+| Output | 128 | 4 | 0.000512 |
+| Total estimate | | | 0.002304 |
+
+Charging all 2,048 input tokens at the uncached rate **and** adding the cached
+charge gives 0.005376, counting those cached tokens twice. Cache reuse changes
+the cost category; it does not remove those tokens from total input usage.
+
+Run from `labs/kit/` with Python 3.10+ and assertions enabled. The first part
+passes a fabricated Chat Completions-shaped response through the supplied adapter;
+the second runs one scripted baseline task in a temporary directory:
+
+```python
+import contextlib
+import csv
+import io
+from fractions import Fraction as F
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from models.openai_compat import parse_response
+from run_suite import main
+
+# Constructed usage, not a response from a live service.
+u = parse_response({'choices': [{'message': {'content': 'fixture'}}],
+                    'usage': {'prompt_tokens': 2048, 'completion_tokens': 128,
+                              'prompt_tokens_details': {'cached_tokens': 1536}}}).usage
+assert (u.input_tokens, u.cached_input_tokens, u.output_tokens) == (2048, 1536, 128)
+assert 0 <= u.cached_input_tokens <= u.input_tokens
+price_in, price_cached, price_out = F(2), F(1, 2), F(4)  # Hypothetical USD / million.
+uncached = u.input_tokens - u.cached_input_tokens
+estimate = (uncached * price_in + u.cached_input_tokens * price_cached
+            + u.output_tokens * price_out) / 1_000_000
+wrong = (u.input_tokens * price_in + u.cached_input_tokens * price_cached
+         + u.output_tokens * price_out) / 1_000_000
+assert estimate == F(2304, 1_000_000) and wrong == F(5376, 1_000_000)
+print('uncached / cached / output tokens:', uncached, u.cached_input_tokens, u.output_tokens)
+print('estimate / double-counted estimate:', float(estimate), float(wrong))
+
+# Execute the supplied baseline with a scripted task; no endpoint or student loop.
+with TemporaryDirectory() as tmp:
+    output = Path(tmp) / 'demo'
+    with contextlib.redirect_stdout(io.StringIO()):
+        status = main(['--model', 'demo', '--tasks', 'b01', '--out', str(output),
+                       '--price-in', '2', '--price-cached', '0.5', '--price-out', '4'])
+    assert status == 0
+    with (output / 'metrics.csv').open(newline='') as handle:
+        rows = list(csv.DictReader(handle))
+    assert len(rows) == 1 and rows[0]['success'] == '1'
+    row = rows[0]
+    i, c, o = (int(row[k]) for k in ('input_tokens', 'cached_input_tokens', 'output_tokens'))
+    expected = ((i - c) * 2 + c * 0.5 + o * 4) / 1_000_000
+    assert float(row['cost_usd']) == round(expected, 6)
+print('offline demo cost rows checked: 1')
+```
+
+**Submit:** reconcile the three categories with the total input/output fields,
+then repeat with cached count zero and cached count equal to input. Explain why
+you need `0 <= cached <= input` before interpreting an imported usage record;
+this worksheet's assertion does not add validation to the adapter. Read the
+actual model/endpoint's usage contract before mapping its fields into `Usage`.
+
+The kit has a **three-rate estimator**, not a complete billing engine. Provider
+contracts can include separate cache-write categories/lifetimes and other charges
+that this representation does not capture. Record model, date, rate assumptions,
+usage provenance and excluded charges alongside a cost comparison. The demo's
+tokens are scripted estimates and its six-decimal CSV value is rounded; neither
+is an invoice or a measured provider cache hit. Student tracer/loop TODOs remain
+unchanged, and no paid model call is made by this worksheet.
+
+Primary reading checked 2026-12-26: [OpenAI prompt caching, usage and cost guidance](https://developers.openai.com/api/docs/guides/prompt-caching),
+rolling official documentation. It distinguishes cached usage and cache-write
+accounting; this exercise preserves the simpler existing kit contract and makes
+no claim of current provider prices or newly qualified API support.
+
 ## Grading
 
 | Part | Weight |
